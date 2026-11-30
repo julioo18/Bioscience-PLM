@@ -39,13 +39,13 @@ Qui `DMS_score_bin` usa la **mediana −1,159498916**, non zero né una soglia c
 
 ```text
 configs/                 checkpoint, revisioni e mappa degli artefatti storici
-src/tem1/                zero-shot, embeddings.py, supervised.py e utilità
+src/tem1/                zero-shot, embeddings.py, supervised.py, krr.py e utilità
 notebooks/               tem1_exploration.ipynb, tem1_supervised_exploration.ipynb
 data/raw/                FASTA, ZIP ProteinGym; tem1/ per la cache estratta
 data/processed/          stiffler_single_folds.csv
 features/esm2_150m/      WT e feature delle varianti
 results/zero_shot/       esm2/ e esmc/
-results/supervised/      baseline/ e global_extension/
+results/supervised/      baseline/, global_extension/ e krr_rbf/
 tests/                   verifiche automatiche
 ```
 
@@ -148,8 +148,11 @@ Ogni variante riceve esattamente una predizione **fuori training (OOF)**. I due 
 | mean_pooled | 640 | 0,6730 ± 0,0484 | 0,6753 | 0,8768 | 0,6988 |
 | emb_mut_pos + delta | 1280 | 0,7682 ± 0,0219 | 0,7605 | 0,7670 | 0,6129 |
 | emb_mut_pos + delta + mean_pooled | 1920 | 0,7647 ± 0,0256 | 0,7600 | 0,7682 | 0,6093 |
+| KRR RBF: emb_mut_pos + delta | 1280 | 0,7786 ± 0,0168 | 0,7701 | 0,7510 | 0,5924 |
 
 `delta` è la differenza fra embedding mutato e WT allo stesso sito. Aggiungere la media globale ai 1.280 valori produce cambiamenti piccoli e misti: Spearman OOF **−0,000517**, RMSE **+0,001238**, MAE **−0,003614**. Non emerge un miglioramento complessivo con questo protocollo.
+
+`tem1.krr` estende lo stesso schema a cinque fold con **KernelRidge(kernel='rbf')**, centrando `DMS_score` sul solo training di ciascuno split e selezionando `alpha` e `gamma` (`gamma_multiplier / n_features`) via `GroupKFold(4)` interno (solver spettrale esatto `scipy.linalg.eigh`). Su `emb_mut_pos + delta`, nel confronto appaiato per posizione rispetto a Ridge (2.000 repliche bootstrap, seed 0), KRR RBF migliora tutte e tre le metriche: Spearman OOF **+0,0095** (IC 95% **[+0,0029; +0,0166]**), RMSE **−0,0159** (IC 95% **[−0,0249; −0,0074]**) e MAE **−0,0205** (IC 95% **[−0,0278; −0,0133]**).
 
 La **media ± DS** pesa ugualmente i cinque fold, con deviazione standard campionaria (`ddof=1`); **OOF** ricalcola la metrica sulle 4.996 predizioni aggregate, quindi può differire. La DS è descrittiva, non un intervallo di confidenza; i training esterni si sovrappongono. Il JSON contiene entrambi i riepiloghi anche per RMSE e MAE.
 
@@ -160,9 +163,12 @@ python -m tem1.supervised --threads 2 --output results/supervised/repeat
 python -m tem1.supervised --threads 2 \
   --representations emb_mut_pos_delta emb_mut_pos_delta_mean_pooled \
   --output results/supervised/global_repeat
+# Estensione non lineare Kernel Ridge (RBF) su emb_mut_pos + delta.
+python -m tem1.krr --threads 2 --representations emb_mut_pos_delta \
+  --output results/supervised/krr_repeat
 ```
 
-Ogni run conserva **un CSV OOF** identificato da `mutant` e **un JSON** con metriche per fold, alpha, MSE interni, configurazione e hash. Non duplica gli embedding. I risultati sono in [baseline](results/supervised/baseline/) e [global_extension](results/supervised/global_extension/). [tem1_supervised_exploration.ipynb](notebooks/tem1_supervised_exploration.ipynb) richiama il codice comune per esplorarli senza ripetere il training.
+Ogni run conserva **un CSV OOF** identificato da `mutant` e **un JSON** con metriche per fold, alpha, MSE interni, configurazione e hash. Non duplica gli embedding. I risultati sono in [baseline](results/supervised/baseline/), [global_extension](results/supervised/global_extension/) e [krr_rbf](results/supervised/krr_rbf/). [tem1_supervised_exploration.ipynb](notebooks/tem1_supervised_exploration.ipynb) richiama il codice comune per esplorarli senza ripetere il training.
 
 ## 6. Installazione, riproducibilità e limiti
 
