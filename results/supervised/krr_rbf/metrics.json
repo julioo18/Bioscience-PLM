@@ -156,7 +156,7 @@
       "kind": "krr_rbf",
       "representation": "emb_mut_pos_delta",
       "n_features": 1280,
-      "seconds": 581.5869175999978,
+      "seconds": 504.1962341999988,
       "any_alpha_on_boundary": false,
       "any_gamma_on_boundary": false,
       "folds": [
@@ -2725,7 +2725,6 @@
   "baseline_comparison": {
     "baseline_dir": "results\\supervised\\baseline",
     "baseline_predictions_sha256": "0421153937cb92649992a176394f4961b5b53d9b48ca554b7e12b995c3b7c99a",
-    "baseline_checksum_mode": "lf_normalized_crlf",
     "replicates": 2000,
     "seed": 0,
     "comparisons": {
@@ -2844,19 +2843,19 @@
     }
   },
   "input_sha256": {
-    "features\\esm2_150m\\esm_variant_features.parquet": "c5a4b7b925dde3c2c5507a0aca24add77001fdc7bc19b06a96c315f567dc7016",
-    "data\\processed\\stiffler_single_folds.csv": "b44223db931693e6038afaf9ebca82da35a5ab08ecb8c96b8498cb8f31f1efc3",
-    "features\\esm2_150m\\esm_wt.npz": "b553266298aff2a6d5170430d28631704b367142d5ba165bdc573b0a13ff8146",
-    "data\\raw\\proteingym_substitutions.zip": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
-    "results\\zero_shot\\esm2\\150m\\predictions.csv": "90bcdfca2d0ae9f44d71e2ad91049fa3e1172a8a1bf27ef485fcb222251f05df",
-    "results\\zero_shot\\esm2\\150m\\metrics.json": "3ee4a91b40212d579498e10934621cc312a5296b50435f8447df55adc3f48b4f",
-    "results\\zero_shot\\esm2\\150m\\run.json": "b95a60587c611e91ff37c222c24455620ec4599b53100485ae7bead0cf67362d",
-    "results\\zero_shot\\esm2\\150m\\assay_metadata.json": "810f6c9725e61ba0528aa65257f3b2f83510c097b8ab40e216044261c2c17f41",
-    "results\\zero_shot\\esm2\\150m\\input_manifest.json": "ee6842c79f3bf1faad6ef7dffe000d5dd896e399c368a96d60ef73fedb83ed8e"
+    "features/esm2_150m/esm_variant_features.parquet": "c5a4b7b925dde3c2c5507a0aca24add77001fdc7bc19b06a96c315f567dc7016",
+    "data/processed/stiffler_single_folds.csv": "9cee0b5f9da9ed553007157e64eaa4071328745440bfe1ef4ec5263b86122cf2",
+    "features/esm2_150m/esm_wt.npz": "b553266298aff2a6d5170430d28631704b367142d5ba165bdc573b0a13ff8146",
+    "data/raw/proteingym_substitutions.zip": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+    "results/zero_shot/esm2/150m/predictions.csv": "90bcdfca2d0ae9f44d71e2ad91049fa3e1172a8a1bf27ef485fcb222251f05df",
+    "results/zero_shot/esm2/150m/metrics.json": "6abd92115e327f0861da312fb60580418f696809155892e16b6a38a674765460",
+    "results/zero_shot/esm2/150m/run.json": "df6852f8ef8905b3396b26b33556513ba6000b800185cb0dcc821bdb5eb00b87",
+    "results/zero_shot/esm2/150m/assay_metadata.json": "416f913eb4e47180157bd2b020ddd6ae46bcd47a8b7daf9d9e6ea4dfc7636d1f",
+    "results/zero_shot/esm2/150m/input_manifest.json": "361aef676d982dc31f9c20b86a88aae99dc90bfdd7e99ad7ba332575f8c186f1"
   },
   "source_sha256": {
-    "D:\\Projects\\Bioscience-PLM\\src\\tem1\\krr.py": "ff7d8cfb5d0387ce83b936b612fd41e42d90a46dbb81749f0f93a79e574b706e",
-    "D:\\Projects\\Bioscience-PLM\\src\\tem1\\supervised.py": "bf4d0a0b922e6e694db96d05de4f2a9c46adc3e6ecde43ecacf58e619d6214aa",
+    "D:\\Projects\\Bioscience-PLM\\src\\tem1\\krr.py": "fed3d35cc255a63eb9188437fc397adddaa6939c5e20fa8ac664377bd29d3474",
+    "D:\\Projects\\Bioscience-PLM\\src\\tem1\\supervised.py": "ce5e1969196a38b2749610cadfc93586f1d842ff2347f8fdc2be191eb991bdd3",
     "D:\\Projects\\Bioscience-PLM\\src\\tem1\\data.py": "5395cd815dc986f75484ec982c2705d808d68714a8126f16712328c408861c81"
   },
   "environment": {
@@ -2902,8 +2901,8 @@
       }
     ]
   },
-  "finished_at_utc": "2026-11-30T14:57:07.345575+00:00",
-  "seconds": 588.2955235000009,
+  "finished_at_utc": "2026-12-01T12:44:27.038460+00:00",
+  "seconds": 513.5064184999992,
   "limitations": [
     "One assay and fixed five position folds; no independent protein benchmark.",
     "Fold SD is descriptive, not a confidence interval; training sets overlap.",
