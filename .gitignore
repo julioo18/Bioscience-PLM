@@ -267,3 +267,7 @@ __marimo__/
 /results/supervised/global_extension/*
 !/results/supervised/global_extension/predictions.csv
 !/results/supervised/global_extension/metrics.json
+!/results/supervised/krr_rbf/
+/results/supervised/krr_rbf/*
+!/results/supervised/krr_rbf/predictions.csv
+!/results/supervised/krr_rbf/metrics.json
