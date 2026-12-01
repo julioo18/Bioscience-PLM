@@ -1,0 +1,6 @@
+# Hashed artifacts: bytes must match the recorded SHA-256 on every OS.
+# -text disables EOL conversion (do NOT use eol=lf: some zero-shot CSVs are stored with CRLF and hashed that way).
+results/**        -text
+features/**       -text
+data/raw/**       -text
+data/processed/** -text
