@@ -12,6 +12,7 @@ def main():
     parser.add_argument('--sizes', nargs='+', default=['35m', '150m', '650m'])
     parser.add_argument('--output', type=Path, default=Path('results/zero_shot/new_run'))
     parser.add_argument('--data-dir', type=Path, default=Path('data/raw/tem1'))
+    parser.add_argument('--assay-id')
     parser.add_argument('--device', choices=['cpu', 'cuda'], default='cuda')
     parser.add_argument('--limit-positions', type=int)
     args = parser.parse_args()
@@ -28,6 +29,8 @@ def main():
                    '--revision', p['revision'], '--batch-size', str(p['batch_size']),
                    '--device', args.device, '--data-dir', str(args.data_dir),
                    '--output', str(args.output / size)]
+        if args.assay_id is not None:
+            command += ['--assay-id', args.assay_id]
         if args.limit_positions is not None:
             command += ['--limit-positions', str(args.limit_positions)]
         print(f'Running {size}', flush=True)
