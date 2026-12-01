@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import importlib.metadata
 import json
 from pathlib import Path
@@ -221,24 +220,6 @@ def paired_position_bootstrap(y, positions, pred_model, pred_baseline, replicate
     )
 
 
-def _load_baseline_results(baseline_dir: Path):
-    """Load saved baseline results, tolerating Windows CRLF checkout of predictions.csv."""
-    try:
-        preds, result = load_results(baseline_dir)
-        return preds, result, 'exact'
-    except ValueError:
-        baseline_dir = Path(baseline_dir)
-        result = json.loads((baseline_dir / 'metrics.json').read_text())
-        pred_path = baseline_dir / 'predictions.csv'
-        lf_sha = hashlib.sha256(pred_path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
-        if result.get('status') != 'complete' or lf_sha != result.get('predictions_sha256'):
-            raise
-        preds = pd.read_csv(pred_path)
-        if len(preds) != result['validation']['n_variants'] or preds['mutant'].duplicated().any():
-            raise ValueError('saved OOF variant count/uniqueness mismatch')
-        return preds, result, 'lf_normalized_crlf'
-
-
 def compare_with_baseline(
     predictions: pd.DataFrame,
     baseline_dir: Path,
@@ -247,7 +228,7 @@ def compare_with_baseline(
     seed: int = 0,
 ) -> dict:
     """Align saved Ridge OOF predictions by mutant ID and run paired position bootstrap."""
-    base_preds, base_result, checksum_mode = _load_baseline_results(baseline_dir)
+    base_preds, base_result = load_results(baseline_dir)
     ids = predictions['mutant']
     base_aligned = align_table(base_preds, ids, 'baseline predictions')
     same_values(base_aligned['position'], predictions['position'].to_numpy(), 'baseline positions')
@@ -273,7 +254,6 @@ def compare_with_baseline(
     return dict(
         baseline_dir=str(baseline_dir),
         baseline_predictions_sha256=base_result['predictions_sha256'],
-        baseline_checksum_mode=checksum_mode,
         replicates=int(replicates),
         seed=int(seed),
         comparisons=comparisons,
@@ -382,14 +362,17 @@ def main(argv=None):
     predictions, methods, pools = benchmark(data, args.representations, threads=args.threads)
 
     baseline_comparison = None
-    if not args.no_compare_baseline and args.compare_baseline.exists():
-        baseline_comparison = compare_with_baseline(
-            predictions,
-            args.compare_baseline,
-            args.representations,
-            replicates=args.bootstrap_replicates,
-            seed=args.bootstrap_seed,
-        )
+    if not args.no_compare_baseline:
+        if args.compare_baseline.exists():
+            baseline_comparison = compare_with_baseline(
+                predictions,
+                args.compare_baseline,
+                args.representations,
+                replicates=args.bootstrap_replicates,
+                seed=args.bootstrap_seed,
+            )
+        else:
+            print(f'WARNING: baseline comparison skipped ({args.compare_baseline} not found)', flush=True)
 
     result = dict(
         status='complete',
@@ -424,7 +407,7 @@ def main(argv=None):
             ),
             args={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         ),
-        input_sha256={str(p): sha256(p) for p in paths.files()},
+        input_sha256={p.as_posix(): sha256(p) for p in paths.files()},
         source_sha256={
             str(p): sha256(p)
             for p in [Path(__file__), Path(__file__).with_name('supervised.py'), Path(__file__).with_name('data.py')]

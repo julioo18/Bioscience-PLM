@@ -358,7 +358,7 @@ def main(argv=None, default_representations=REPRESENTATIONS, default_output=DEFA
             zero_shot_methods=dict(zeroshot_wt='unmasked WT-marginals from Parquet',
                                    zeroshot_masked='masked-marginals from saved 150M predictions'),
             args={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}),
-        input_sha256={str(p): sha256(p) for p in paths.files()},
+        input_sha256={p.as_posix(): sha256(p) for p in paths.files()},
         source_sha256={str(p): sha256(p) for p in [Path(__file__), Path(__file__).with_name('data.py')]},
         environment=dict(python=sys.version, platform=platform.platform(), cpu=platform.processor(),
             packages={p: importlib.metadata.version(p) for p in
@@ -371,7 +371,7 @@ def main(argv=None, default_representations=REPRESENTATIONS, default_output=DEFA
                      'Zero-shot scores are rankings, not calibrated fitness; RMSE/MAE are reported only for regressors.',
                      'Pooled OOF Spearman also compares predictions from different fitted models across folds.'])
     args.output.mkdir(parents=True, exist_ok=True)
-    predictions.to_csv(args.output / 'predictions.csv', index=False)
+    predictions.to_csv(args.output / 'predictions.csv', index=False, lineterminator='\n')
     result['predictions_sha256'] = sha256(args.output / 'predictions.csv')
     write_json(args.output / 'metrics.json', result)
     print(result_table(result).to_string(float_format=lambda value: f'{value:.6f}'))

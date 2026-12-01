@@ -232,14 +232,9 @@ class KRRTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare_with_baseline(bad_df, base_dir, ('emb_mut_pos_delta',), replicates=50, seed=0)
 
-            # CRLF line endings (e.g., Windows Git checkout) match after LF normalization.
+            # A CRLF-converted baseline no longer matches its recorded checksum and is rejected.
             crlf_bytes = (base_dir / 'predictions.csv').read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
             (base_dir / 'predictions.csv').write_bytes(crlf_bytes)
-            comp_crlf = compare_with_baseline(krr_df, base_dir, ('emb_mut_pos_delta',), replicates=50, seed=0)
-            self.assertEqual(comp_crlf['baseline_checksum_mode'], 'lf_normalized_crlf')
-
-            # Actual content corruption is still rejected.
-            (base_dir / 'predictions.csv').write_bytes(crlf_bytes + b'extra\r\n')
             with self.assertRaises(ValueError):
                 compare_with_baseline(krr_df, base_dir, ('emb_mut_pos_delta',), replicates=50, seed=0)
 
