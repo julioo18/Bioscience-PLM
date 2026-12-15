@@ -21,7 +21,7 @@ from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_info, threadpool_limits
 
-from .data import ASSAY_ID, sha256, write_json
+from .data import sha256, write_json
 from .supervised import (
     CHECKPOINT,
     REPRESENTATIONS,
@@ -342,6 +342,10 @@ def main(argv=None):
     parser.add_argument('--wt', type=Path, default=InputPaths.wt)
     parser.add_argument('--archive', type=Path, default=InputPaths.archive)
     parser.add_argument('--masked-dir', type=Path, default=InputPaths.masked_dir)
+    parser.add_argument('--assay-id')
+    parser.add_argument('--raw-member')
+    parser.add_argument('--checkpoint', default=CHECKPOINT)
+    parser.add_argument('--revision')
     parser.add_argument('--representations', nargs='+', choices=REPRESENTATIONS, default=list(DEFAULT_REPRESENTATIONS))
     parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument('--threads', type=int, default=2)
@@ -358,7 +362,14 @@ def main(argv=None):
 
     paths = InputPaths(args.features, args.folds, args.wt, args.archive, args.masked_dir)
     start = time.perf_counter()
-    data = load_inputs(paths)
+    data = load_inputs(
+        paths,
+        assay_id=args.assay_id,
+        raw_member=args.raw_member,
+        checkpoint=args.checkpoint,
+        revision=args.revision,
+    )
+    resolved_revision = args.revision or (REVISION if args.checkpoint == CHECKPOINT else None)
     predictions, methods, pools = benchmark(data, args.representations, threads=args.threads)
 
     baseline_comparison = None
@@ -376,7 +387,7 @@ def main(argv=None):
 
     result = dict(
         status='complete',
-        assay_id=ASSAY_ID,
+        assay_id=data.assay_id,
         validation=data.validation,
         methods=methods,
         baseline_comparison=baseline_comparison,
@@ -398,8 +409,8 @@ def main(argv=None):
             summary='unweighted fold mean and sample standard deviation (ddof=1); pooled OOF separate',
             seed=None,
             randomness='deterministic GroupKFold and KernelRidge; bootstrap uses --bootstrap-seed',
-            checkpoint=CHECKPOINT,
-            masked_checkpoint_revision=REVISION,
+            checkpoint=args.checkpoint,
+            masked_checkpoint_revision=resolved_revision,
             embedding_revision='not recorded in original artifacts; input bytes identified by SHA-256',
             zero_shot_methods=dict(
                 zeroshot_wt='unmasked WT-marginals from Parquet',

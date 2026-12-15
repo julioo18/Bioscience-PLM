@@ -40,6 +40,63 @@ def parse_mutation(annotation: str, reference: str) -> Substitution:
     return Substitution(wt, position, alt)
 
 
+def reconstruct_reference_from_rows(rows: list[dict]) -> str:
+    """Reconstruct and validate a single shared WT sequence from single-mutant rows."""
+    if not rows:
+        raise ValueError("Cannot reconstruct reference from empty rows")
+    wt_seq = None
+    for line, row in enumerate(rows, start=2):
+        annotation = row.get("mutant", "")
+        mutated_sequence = row.get("mutated_sequence", "")
+        match = MUTATION.fullmatch(annotation)
+        if match is None:
+            raise ValueError(f"Row {line}: expected canonical single substitution, got {annotation!r}")
+        wt, pos_str, alt = match.groups()
+        pos = int(pos_str)
+        if wt == alt:
+            raise ValueError(f"Row {line}: {annotation} is not an amino-acid substitution")
+        if pos > len(mutated_sequence):
+            raise ValueError(f"Row {line}: {annotation} exceeds mutated_sequence length {len(mutated_sequence)}")
+        if mutated_sequence[pos - 1] != alt:
+            raise ValueError(
+                f"Row {line}: {annotation} has {mutated_sequence[pos - 1]!r} at {pos}, expected {alt!r}"
+            )
+        reverted = mutated_sequence[:pos - 1] + wt + mutated_sequence[pos:]
+        if wt_seq is None:
+            wt_seq = reverted
+        elif reverted != wt_seq:
+            raise ValueError(f"Row {line}: {annotation} reverts to a different reference sequence")
+    if set(wt_seq) - set(AMINO_ACIDS):
+        raise ValueError(f"Reference contains non-canonical amino acids: {sorted(set(wt_seq) - set(AMINO_ACIDS))}")
+    return wt_seq
+
+
+def derive_reference_metadata(assay_path: Path, assay_id: str) -> dict:
+    """Derive ProteinGym-compatible metadata directly from a single-mutant assay CSV."""
+    with assay_path.open(newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        columns = reader.fieldnames or []
+        required = {"mutant", "mutated_sequence", "DMS_score"}
+        if not required.issubset(columns):
+            raise ValueError(f"Missing columns: {sorted(required - set(columns))}")
+        rows = list(reader)
+    if not rows:
+        raise ValueError("Assay is empty")
+    target_seq = reconstruct_reference_from_rows(rows)
+    count = str(len(rows))
+    return {
+        "DMS_id": assay_id,
+        "DMS_filename": f"{assay_id}.csv",
+        "target_seq": target_seq,
+        "seq_len": str(len(target_seq)),
+        "includes_multiple_mutants": "FALSE",
+        "DMS_total_number_mutants": count,
+        "DMS_number_single_mutants": count,
+        "DMS_number_multiple_mutants": "0",
+        "metadata_source": "derived_from_archive",
+    }
+
+
 def read_reference(path: Path, assay_id: str = ASSAY_ID) -> dict:
     with path.open(newline="", encoding="utf-8-sig") as handle:
         matches = [row for row in csv.DictReader(handle) if row.get("DMS_id") == assay_id]

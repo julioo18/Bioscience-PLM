@@ -54,6 +54,7 @@ class PreparedData:
     matrices: dict[str, np.ndarray]
     wt_hidden: np.ndarray
     validation: dict
+    assay_id: str = ASSAY_ID
 
     def representation(self, name):
         if name in ('emb_mut_pos_delta', 'emb_mut_pos_delta_mean_pooled'):
@@ -96,10 +97,12 @@ def same_values(values, expected, name, tolerance=0):
 
 
 def prepare_tables(folds, features, raw, masked, reference, wt_hidden, wt_logits,
-                   expected_count=4996, hidden_size=640):
+                   expected_count=None, hidden_size=None, assay_id=ASSAY_ID):
     """Validate all inputs and align them to the frozen folds table, without filtering."""
     require_columns(folds, ['mutant', 'position', 'fold', 'wt_aa', 'mut_aa', 'DMS_score'], 'folds')
-    if len(folds) != expected_count or folds['mutant'].duplicated().any() or folds['mutant'].isna().any():
+    if expected_count is None:
+        expected_count = len(folds)
+    if expected_count < 5 or len(folds) != expected_count or folds['mutant'].duplicated().any() or folds['mutant'].isna().any():
         raise ValueError(f'folds: require {expected_count} unique variants')
     folds = folds.copy().reset_index(drop=True)
     for column in ('position', 'fold'):
@@ -138,7 +141,11 @@ def prepare_tables(folds, features, raw, masked, reference, wt_hidden, wt_logits
             raise ValueError(f'{row.mutant}: raw sequence mismatch')
     hidden = finite_values(wt_hidden, 'WT hidden states')
     logits = finite_values(wt_logits, 'WT logits')
-    if hidden.shape != (len(reference), hidden_size) or logits.shape != (len(reference), 33):
+    if hidden.ndim != 2 or hidden.shape[1] < 1:
+        raise ValueError('WT hidden states must be a non-empty 2D array')
+    if hidden_size is None:
+        hidden_size = int(hidden.shape[1])
+    if hidden_size < 1 or hidden.shape != (len(reference), hidden_size) or logits.shape != (len(reference), 33):
         raise ValueError('WT arrays have unexpected shape')
     matrices = {}
     for column in VECTOR_COLUMNS:
@@ -164,43 +171,56 @@ def prepare_tables(folds, features, raw, masked, reference, wt_hidden, wt_logits
     counts = []
     for k, group in folds.groupby('fold'):
         counts.append(dict(fold=int(k), n_variants=len(group), n_positions=int(group['position'].nunique())))
-    validation = dict(n_variants=len(folds), n_positions=int(folds['position'].nunique()),
+    validation = dict(assay_id=assay_id, n_variants=len(folds), n_positions=int(folds['position'].nunique()),
                       fold_counts=counts, alignment='exact variant sets; joined by mutant; folds-table order',
                       target_tolerance=1e-12, no_rows_excluded=True, one_fold_per_position=True,
                       wt_score_max_deviation_from_fp16_logits=wt_error,
                       wt_score_tolerance=1e-2, feature_width=hidden_size)
-    return PreparedData(folds, matrices, hidden, validation)
+    return PreparedData(folds, matrices, hidden, validation, assay_id=assay_id)
 
 
-def load_inputs(paths=InputPaths()):
+def load_inputs(paths=InputPaths(), assay_id=None, raw_member=None, checkpoint=CHECKPOINT, revision=None):
     run = json.loads((paths.masked_dir / 'run.json').read_text())
     metrics = json.loads((paths.masked_dir / 'metrics.json').read_text())
     metadata = json.loads((paths.masked_dir / 'assay_metadata.json').read_text())
+    resolved_assay_id = assay_id or metadata['DMS_id']
+    resolved_raw_member = raw_member or f'DMS_ProteinGym_substitutions/{resolved_assay_id}.csv'
+    expected_seq_len = int(metadata['seq_len'])
+    expected_count = int(metadata['DMS_number_single_mutants'])
+    expected_revision = revision if revision is not None else (REVISION if checkpoint == CHECKPOINT else None)
+    recorded_revision = run['model'].get('resolved_revision') or run['model'].get('requested_revision')
     if (run['status'] != 'complete' or metrics['scope'] != 'full_assay'
-            or metrics['assay_id'] != ASSAY_ID or metrics['n_variants'] != 4996
-            or metadata['DMS_id'] != ASSAY_ID or int(metadata['seq_len']) != 286
-            or int(metadata['DMS_number_single_mutants']) != 4996
-            or run['model']['model_id'] != CHECKPOINT
-            or run['model']['resolved_revision'] != REVISION
+            or metrics['assay_id'] != resolved_assay_id or metrics['n_variants'] != expected_count
+            or metadata['DMS_id'] != resolved_assay_id
+            or len(metadata['target_seq']) != expected_seq_len
+            or int(metadata['DMS_total_number_mutants']) != expected_count
+            or run['model']['model_id'] != checkpoint
+            or (expected_revision is not None and recorded_revision != expected_revision)
             or run['model']['scoring_method'] != 'masked_marginals'):
-        raise ValueError('masked baseline metadata does not identify the completed ESM-2 150M assay')
+        raise ValueError(f'masked baseline metadata does not identify the completed {checkpoint} assay {resolved_assay_id}')
     with zipfile.ZipFile(paths.archive) as archive:
-        raw_bytes = archive.read(RAW_MEMBER)
+        raw_bytes = archive.read(resolved_raw_member)
         import io
         raw = pd.read_csv(io.BytesIO(raw_bytes), float_precision='round_trip')
     import hashlib
     manifest = json.loads((paths.masked_dir / 'input_manifest.json').read_text())
-    if hashlib.sha256(raw_bytes).hexdigest() != manifest['sha256'][f'{ASSAY_ID}.csv']:
+    expected_hash = manifest['sha256'].get(f'{resolved_assay_id}.csv')
+    if expected_hash is None or hashlib.sha256(raw_bytes).hexdigest() != expected_hash:
         raise ValueError('raw assay checksum differs from masked baseline input')
     with np.load(paths.wt, allow_pickle=False) as wt:
-        if str(wt['checkpoint_name']) != CHECKPOINT:
-            raise ValueError('WT artifact checkpoint differs from ESM-2 150M')
+        if str(wt['checkpoint_name']) != checkpoint:
+            raise ValueError(f'WT artifact checkpoint differs from {checkpoint}')
         data = prepare_tables(pd.read_csv(paths.folds, float_precision='round_trip'),
                               pd.read_parquet(paths.features), raw,
                               pd.read_csv(paths.masked_dir / 'predictions.csv', float_precision='round_trip'),
-                              metadata['target_seq'], wt['wt_hidden'], wt['wt_logits'])
-    if data.validation['n_positions'] != 263:
-        raise ValueError('expected 263 distinct positions')
+                              metadata['target_seq'], wt['wt_hidden'], wt['wt_logits'],
+                              expected_count=expected_count, hidden_size=int(wt['wt_hidden'].shape[1]),
+                              assay_id=resolved_assay_id)
+    inspection_path = paths.masked_dir / 'inspection.json'
+    if inspection_path.is_file():
+        expected_positions = int(json.loads(inspection_path.read_text())['n_positions'])
+        if data.validation['n_positions'] != expected_positions:
+            raise ValueError(f'expected {expected_positions} distinct positions; got {data.validation["n_positions"]}')
     rho = metric_values(data.rows['DMS_score'], data.rows['zeroshot_masked'])['spearman']
     if not np.isclose(rho, metrics['spearman_rho'], atol=1e-12, rtol=0):
         raise ValueError('masked predictions do not reproduce their saved Spearman')
@@ -334,6 +354,10 @@ def main(argv=None, default_representations=REPRESENTATIONS, default_output=DEFA
     parser.add_argument('--wt', type=Path, default=InputPaths.wt)
     parser.add_argument('--archive', type=Path, default=InputPaths.archive)
     parser.add_argument('--masked-dir', type=Path, default=InputPaths.masked_dir)
+    parser.add_argument('--assay-id')
+    parser.add_argument('--raw-member')
+    parser.add_argument('--checkpoint', default=CHECKPOINT)
+    parser.add_argument('--revision')
     parser.add_argument('--representations', nargs='+', choices=REPRESENTATIONS, default=default_representations)
     parser.add_argument('--output', type=Path, default=Path(default_output))
     parser.add_argument('--threads', type=int, default=2)
@@ -342,9 +366,16 @@ def main(argv=None, default_representations=REPRESENTATIONS, default_output=DEFA
         parser.error('choose a new or empty output directory')
     paths = InputPaths(args.features, args.folds, args.wt, args.archive, args.masked_dir)
     start = time.perf_counter()
-    data = load_inputs(paths)
+    data = load_inputs(
+        paths,
+        assay_id=args.assay_id,
+        raw_member=args.raw_member,
+        checkpoint=args.checkpoint,
+        revision=args.revision,
+    )
+    resolved_revision = args.revision or (REVISION if args.checkpoint == CHECKPOINT else None)
     predictions, methods, pools = benchmark(data, args.representations, threads=args.threads)
-    result = dict(status='complete', assay_id=ASSAY_ID, validation=data.validation, methods=methods,
+    result = dict(status='complete', assay_id=data.assay_id, validation=data.validation, methods=methods,
         configuration=dict(representations=args.representations, alpha_grid=ALPHA_GRID.tolist(),
             outer_cv='fixed five position folds from CSV', inner_cv='GroupKFold(4), shuffle=False',
             alpha_selection='minimum unweighted mean validation MSE across inner folds',
@@ -353,7 +384,7 @@ def main(argv=None, default_representations=REPRESENTATIONS, default_output=DEFA
             stored_embedding_dtype='float16', n_jobs=1, threads=args.threads, device='cpu',
             summary='unweighted fold mean and sample standard deviation (ddof=1); pooled OOF separate',
             seed=None, randomness='deterministic GroupKFold and Ridge; no random sampling',
-            checkpoint=CHECKPOINT, masked_checkpoint_revision=REVISION,
+            checkpoint=args.checkpoint, masked_checkpoint_revision=resolved_revision,
             embedding_revision='not recorded in original artifacts; input bytes identified by SHA-256',
             zero_shot_methods=dict(zeroshot_wt='unmasked WT-marginals from Parquet',
                                    zeroshot_masked='masked-marginals from saved 150M predictions'),

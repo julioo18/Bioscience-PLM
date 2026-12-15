@@ -7,7 +7,14 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from tem1.data import ASSAY_ID, parse_mutation, read_assay, read_reference, resolve_recorded_path
+from tem1.data import (
+    ASSAY_ID,
+    parse_mutation,
+    read_assay,
+    read_reference,
+    reconstruct_reference_from_rows,
+    resolve_recorded_path,
+)
 from tem1.download import download_file, extract_assay, prepare_data, verify_manifest
 
 
@@ -140,3 +147,36 @@ class DataTests(unittest.TestCase):
             download_file((self.root / "missing.txt").as_uri(), target)
         self.assertEqual(target.read_text(), "complete")
         self.assertFalse(target.with_suffix(".txt.part").exists())
+
+    def test_derive_metadata_and_prepare_non_tem1_assay(self):
+        custom_id = "SYNTH_TEST_2025"
+        assay_csv = self.write_csv(self.root / f"{custom_id}.csv", self.rows)
+        archive = self.root / "custom.zip"
+        with zipfile.ZipFile(archive, "w") as handle:
+            handle.write(assay_csv, f"DMS_ProteinGym_substitutions/{custom_id}.csv")
+        output = self.root / "custom_data"
+        manifest = prepare_data(output, archive=archive, assay_id=custom_id, derive_metadata=True)
+        self.assertEqual(manifest["assay_id"], custom_id)
+        self.assertEqual(manifest["reference_source"], "derived_from_archive")
+        self.assertEqual(verify_manifest(output), manifest)
+        meta = read_reference(output / "DMS_substitutions.csv", assay_id=custom_id)
+        rows, variants, summary = read_assay(output / f"{custom_id}.csv", meta)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(summary["assay_id"], custom_id)
+        self.assertEqual([v.position for v in variants], [1, 2, 3])
+
+        with self.assertRaisesRegex(ValueError, "Cannot combine"):
+            prepare_data(self.root / "bad", archive=archive, reference=assay_csv, assay_id=custom_id, derive_metadata=True)
+
+    def test_reconstruct_reference_from_rows_rejects_invalid_rows(self):
+        with self.assertRaisesRegex(ValueError, "empty"):
+            reconstruct_reference_from_rows([])
+        bad_bg = [self.rows[0], {"mutant": "C2A", "mutated_sequence": "AAE", "DMS_score": "-1.0"}]
+        with self.assertRaisesRegex(ValueError, "different reference"):
+            reconstruct_reference_from_rows(bad_bg)
+        bad_multi = [{"mutant": "A1C:D3A", "mutated_sequence": "CCA", "DMS_score": "-1.0"}]
+        with self.assertRaisesRegex(ValueError, "canonical single"):
+            reconstruct_reference_from_rows(bad_multi)
+        bad_alt = [{"mutant": "A1C", "mutated_sequence": "GCD", "DMS_score": "-1.0"}]
+        with self.assertRaisesRegex(ValueError, "expected 'C'"):
+            reconstruct_reference_from_rows(bad_alt)

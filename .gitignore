@@ -271,3 +271,7 @@ __marimo__/
 /results/supervised/krr_rbf/*
 !/results/supervised/krr_rbf/predictions.csv
 !/results/supervised/krr_rbf/metrics.json
+
+## Agents
+AGENTS.md
+.antigravityignore
