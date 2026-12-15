@@ -1,0 +1,10 @@
+{
+  "n_variants": 7467,
+  "spearman_rho": 0.3143473957231167,
+  "score_direction": "higher predicted and experimental scores mean more favorable",
+  "ties": "average ranks (scipy.stats.spearmanr)",
+  "assay_id": "P53_HUMAN_Giacomelli_2018_Null_Etoposide",
+  "scope": "full_assay",
+  "full_assay_n": 7467,
+  "score_column": "esm2_score"
+}

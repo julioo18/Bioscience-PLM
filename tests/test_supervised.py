@@ -11,10 +11,10 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
-from tem1 import cli
-from tem1.compare import compare
-from tem1.download import prepare_data
-from tem1.supervised import (
+from bioscience_plm import cli
+from bioscience_plm.compare import compare
+from bioscience_plm.download import prepare_data
+from bioscience_plm.supervised import (
     CHECKPOINT,
     InputPaths,
     REVISION,
@@ -124,7 +124,7 @@ class SupervisedTests(unittest.TestCase):
                 seen.append(set(X[:, 0]))
                 return super().fit(X, y, sample_weight=sample_weight)
 
-        with patch('tem1.supervised.StandardScaler', RecordingScaler), threadpool_limits(limits=1):
+        with patch('bioscience_plm.supervised.StandardScaler', RecordingScaler), threadpool_limits(limits=1):
             fit_outer_fold(X, data.rows.DMS_score.to_numpy(), data.rows.position.to_numpy(),
                            folds, 0, [.1, 10.])
         outer_train = set(np.flatnonzero(folds != 0))
@@ -243,6 +243,13 @@ class SupervisedTests(unittest.TestCase):
             self.assertEqual(data.assay_id, assay_id)
             self.assertEqual(len(data.rows), len(folds))
             self.assertEqual(data.validation['n_positions'], len(self.reference))
+            self.assertIsNone(data.validation["embedding_revision"])
+            paths.feature_manifest.write_text(json.dumps({"checkpoint": CHECKPOINT, "revision": REVISION}))
+            self.assertIn(paths.feature_manifest, paths.files())
+            self.assertEqual(load_inputs(paths).validation["embedding_revision"], REVISION)
+            paths.feature_manifest.write_text(json.dumps({"checkpoint": CHECKPOINT, "revision": "different"}))
+            with self.assertRaisesRegex(ValueError, "revision"):
+                load_inputs(paths)
 
     def test_reuse_scores_validates_target_sequence_and_produces_compatible_outputs(self):
         with tempfile.TemporaryDirectory() as d:
@@ -291,7 +298,7 @@ class SupervisedTests(unittest.TestCase):
             with patch.object(
                 cli.sys,
                 'argv',
-                ['tem1', 'reuse-scores', '--data-dir', str(data_b), '--source', str(source_dir), '--output', str(reused_b)],
+                ['bioscience-plm', 'reuse-scores', '--data-dir', str(data_b), '--source', str(source_dir), '--output', str(reused_b)],
             ):
                 cli.main()
 
@@ -299,7 +306,7 @@ class SupervisedTests(unittest.TestCase):
             with patch.object(
                 cli.sys,
                 'argv',
-                ['tem1', 'reuse-scores', '--data-dir', str(data_b), '--source', str(source_dir), '--output', str(reused_b_2)],
+                ['bioscience-plm', 'reuse-scores', '--data-dir', str(data_b), '--source', str(source_dir), '--output', str(reused_b_2)],
             ):
                 cli.main()
 
@@ -340,7 +347,7 @@ class SupervisedTests(unittest.TestCase):
                 cli.sys,
                 'argv',
                 [
-                    'tem1',
+                    'bioscience-plm',
                     'reuse-scores',
                     '--data-dir',
                     str(data_diff),
@@ -351,3 +358,99 @@ class SupervisedTests(unittest.TestCase):
                 ],
             ), self.assertRaisesRegex(SystemExit, 'target_seq differs'):
                 cli.main()
+
+    def test_windowed_wt_and_masked_window_mismatch_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            full_ref = 'ACDEFGHIKLMNPQ'  # len 14
+            win_start, win_end = 3, 12   # window len 10 -> positions 4..10 inside
+            assay_id = 'SYNTH_WIN_2025'
+            folds = pd.DataFrame([
+                dict(
+                    mutant=f'{full_ref[p - 1]}{p}{alt}',
+                    position=p,
+                    wt_aa=full_ref[p - 1],
+                    mut_aa=alt,
+                    fold=(p - 4) % 5,
+                    DMS_score=float(p) + j / 5,
+                )
+                for p in range(4, 11)
+                for j, alt in enumerate('WY')
+            ])
+            raw_df = pd.DataFrame({
+                'mutant': folds['mutant'],
+                'mutated_sequence': [full_ref[:r.position - 1] + r.mut_aa + full_ref[r.position:] for r in folds.itertuples()],
+                'DMS_score': folds['DMS_score'],
+            })
+            raw_csv = tmp / f'{assay_id}.csv'
+            raw_df.to_csv(raw_csv, index=False, lineterminator='\n')
+            archive = tmp / f'{assay_id}.zip'
+            member = f'DMS_ProteinGym_substitutions/{assay_id}.csv'
+            with zipfile.ZipFile(archive, 'w') as zf:
+                zf.write(raw_csv, member)
+            data_dir = tmp / f'data_{assay_id}'
+            prepare_data(data_dir, archive=archive, assay_id=assay_id, derive_metadata=True)
+            folds_path = tmp / 'folds.csv'
+            folds.to_csv(folds_path, index=False, lineterminator='\n')
+
+            rng = np.random.default_rng(19)
+            features = folds[['mutant', 'position', 'fold']].copy()
+            features['zeroshot'] = np.linspace(-1.0, 1.0, len(folds))
+            for column in VECTOR_COLUMNS:
+                features[column] = list(rng.normal(size=(len(folds), 4)).astype(np.float16))
+            features.to_parquet(tmp / 'features.parquet', index=False)
+
+            wt_len = win_end - win_start + 1
+            wt_hidden = rng.normal(size=(wt_len, 4)).astype(np.float16)
+            wt_logits = np.zeros((wt_len, 33), dtype=np.float16)
+            aa_ids = {aa: i + 4 for i, aa in enumerate('LAGVSERTIDPKQNFYMHWC')}
+            for row, z in zip(folds.itertuples(), features['zeroshot']):
+                wt_logits[row.position - win_start, aa_ids[row.mut_aa]] = np.float16(z)
+            np.savez(
+                tmp / 'wt.npz',
+                wt_hidden=wt_hidden,
+                wt_logits=wt_logits,
+                checkpoint_name=np.array(CHECKPOINT),
+                window_start=np.int64(win_start),
+                window_end=np.int64(win_end),
+                full_reference_length=np.int64(len(full_ref)),
+            )
+
+            masked_dir = tmp / 'masked'
+            masked_dir.mkdir()
+            masked_df = folds[['mutant', 'position']].copy()
+            masked_df['wild_type'] = folds['wt_aa']
+            masked_df['alternate'] = folds['mut_aa']
+            masked_df['DMS_score'] = folds['DMS_score']
+            masked_df['esm2_score'] = folds['DMS_score'] * 1.5
+            masked_df.to_csv(masked_dir / 'predictions.csv', index=False, lineterminator='\n')
+            rho = metric_values(masked_df['DMS_score'], masked_df['esm2_score'])['spearman']
+            (masked_dir / 'metrics.json').write_text(json.dumps({
+                'assay_id': assay_id, 'scope': 'full_assay', 'n_variants': len(folds),
+                'full_assay_n': len(folds), 'score_column': 'esm2_score', 'spearman_rho': rho,
+            }))
+            (masked_dir / 'run.json').write_text(json.dumps({
+                'status': 'complete',
+                'model': {'model_id': CHECKPOINT, 'resolved_revision': REVISION, 'scoring_method': 'masked_marginals'},
+                'performance': {'sequence_window': {'start': win_start, 'end': win_end, 'length': wt_len, 'full_length': len(full_ref)}},
+            }))
+            for fname in ('assay_metadata.json', 'inspection.json'):
+                (masked_dir / fname).write_text((data_dir / fname).read_text())
+            with zipfile.ZipFile(archive) as zf:
+                member_sha = hashlib.sha256(zf.read(member)).hexdigest()
+            (masked_dir / 'input_manifest.json').write_text(json.dumps({'sha256': {f'{assay_id}.csv': member_sha}}))
+
+            paths = InputPaths(tmp / 'features.parquet', folds_path, tmp / 'wt.npz', archive, masked_dir)
+            loaded = load_inputs(paths, assay_id=assay_id, raw_member=member)
+            self.assertEqual(loaded.window_start, win_start)
+            self.assertEqual(loaded.validation['sequence_window']['start'], win_start)
+            expected_delta = loaded.matrices['emb_mut_pos'] - loaded.wt_hidden[loaded.rows['position'].to_numpy() - win_start]
+            np.testing.assert_array_equal(loaded.representation('emb_mut_pos_delta')[:, 4:], expected_delta)
+
+            # Mismatched window between zero-shot masked run and WT embeddings is rejected.
+            bad_run = json.loads((masked_dir / 'run.json').read_text())
+            bad_run['performance']['sequence_window']['start'] = 1
+            bad_run['performance']['sequence_window']['end'] = 10
+            (masked_dir / 'run.json').write_text(json.dumps(bad_run))
+            with self.assertRaisesRegex(ValueError, 'WT window'):
+                load_inputs(paths, assay_id=assay_id, raw_member=member)

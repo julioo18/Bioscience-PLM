@@ -1,0 +1,38 @@
+{
+  "assay_id": "P53_HUMAN_Giacomelli_2018_Null_Nutlin",
+  "n_folds": 5,
+  "seed": null,
+  "n_variants": 7467,
+  "n_positions": 393,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 1501,
+      "n_positions": 79
+    },
+    {
+      "fold": 1,
+      "n_variants": 1501,
+      "n_positions": 79
+    },
+    {
+      "fold": 2,
+      "n_variants": 1501,
+      "n_positions": 79
+    },
+    {
+      "fold": 3,
+      "n_variants": 1482,
+      "n_positions": 78
+    },
+    {
+      "fold": 4,
+      "n_variants": 1482,
+      "n_positions": 78
+    }
+  ],
+  "folds_sha256": "d2ac793b525acd3111a62a4de7624e7bbe338576f071bcbe6b6f4d5dd2cb3921",
+  "assay_sha256": "cb68559e515c44aa3ba42a56085c011c739d41b83e1fd815c0a8b4d2cd0a0f29",
+  "position_map_from": "data/processed/tp53/P53_HUMAN_Giacomelli_2018_WT_Nutlin_folds.csv",
+  "position_map_from_sha256": "b662982c86c917515f1b3925fdd5953bd30aa41cf4eb91f4ba3066dfe512fa57"
+}

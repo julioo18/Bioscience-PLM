@@ -2157,7 +2157,7 @@ wheels = [
 ]
 
 [[package]]
-name = "tem1-zero-shot"
+name = "bioscience-plm"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

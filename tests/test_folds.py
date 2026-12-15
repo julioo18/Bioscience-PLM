@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from tem1.data import read_reference
-from tem1.download import prepare_data
-from tem1.folds import assign_position_folds, build_folds_table, load_position_fold_map, main as folds_main
+from bioscience_plm.data import read_reference
+from bioscience_plm.download import prepare_data
+from bioscience_plm.folds import assign_position_folds, build_folds_table, load_position_fold_map, main as folds_main
 
 
 class FoldsTests(unittest.TestCase):

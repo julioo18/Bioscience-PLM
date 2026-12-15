@@ -1,0 +1,14 @@
+{
+  "command": "run",
+  "data_dir": "data/raw/tp53/P53_HUMAN_Kotler_2018",
+  "assay_id": "P53_HUMAN_Kotler_2018",
+  "output": "results/tp53/zero_shot/kotler_2018/esm2/650m",
+  "model": "facebook/esm2_t33_650M_UR50D",
+  "revision": "08e4846e537177426273712802403f7ba8261b6c",
+  "device": "cuda",
+  "batch_size": 4,
+  "threads": 4,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "local_files_only": false
+}

@@ -1,0 +1,38 @@
+{
+  "assay_id": "P53_HUMAN_Giacomelli_2018_Null_Etoposide",
+  "n_folds": 5,
+  "seed": null,
+  "n_variants": 7467,
+  "n_positions": 393,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 1501,
+      "n_positions": 79
+    },
+    {
+      "fold": 1,
+      "n_variants": 1501,
+      "n_positions": 79
+    },
+    {
+      "fold": 2,
+      "n_variants": 1501,
+      "n_positions": 79
+    },
+    {
+      "fold": 3,
+      "n_variants": 1482,
+      "n_positions": 78
+    },
+    {
+      "fold": 4,
+      "n_variants": 1482,
+      "n_positions": 78
+    }
+  ],
+  "folds_sha256": "857f0800410c314bfb84e30abf9d288c744a562e04a0eb1350716a3be9bb3d6e",
+  "assay_sha256": "4c7a24d5f9bf80f8e10afa9b0edb23f1301c497d1d2d096307f813a8ca7d3e0d",
+  "position_map_from": "data/processed/tp53/P53_HUMAN_Giacomelli_2018_WT_Nutlin_folds.csv",
+  "position_map_from_sha256": "b662982c86c917515f1b3925fdd5953bd30aa41cf4eb91f4ba3066dfe512fa57"
+}

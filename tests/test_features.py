@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from tem1 import embeddings as f
+from bioscience_plm import embeddings as f
 
 
 class FeatureTests(unittest.TestCase):
@@ -74,3 +74,52 @@ class FeatureTests(unittest.TestCase):
             f.validate_completed(result,self.folds,16)
             aligned=result.set_index('mutant').loc[self.folds.mutant]
             np.testing.assert_array_equal(aligned.zeroshot,scores)
+
+    def test_windowed_embeddings_and_checkpoint_cadence(self):
+        import torch
+        from unittest.mock import patch
+        from transformers import EsmConfig, EsmForMaskedLM, EsmTokenizer
+        torch.set_num_threads(2)
+        full_seq = 'ACDEFGHIKLMN'  # len 12, window 4..11 -> 'EFGHIKLM'
+        win_start = 4
+        win_seq = full_seq[win_start - 1 : 11]
+        folds = pd.DataFrame([
+            dict(mutant=f'{full_seq[p-1]}{p}{alt}', wt_aa=full_seq[p-1], position=p, mut_aa=alt,
+                 DMS_score=float(p), fold=(p - 5) % 5)
+            for p in range(5, 10) for alt in 'WY'
+        ])
+        logits = np.arange(len(win_seq) * 20, dtype=float).reshape(len(win_seq), 20) / 10
+        ids = dict(zip(f.AMINO_ACIDS, range(20)))
+        zs = f.zero_shot_scores(logits, folds, ids, window_start=win_start)
+        expected_zs = [
+            logits[r.position - win_start, ids[r.mut_aa]] - logits[r.position - win_start, ids[r.wt_aa]]
+            for r in folds.itertuples()
+        ]
+        np.testing.assert_allclose(zs, expected_zs, atol=1e-12)
+
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            vocab = ['<cls>', '<pad>', '<eos>', '<unk>', *f.AMINO_ACIDS, '<mask>']
+            (p / 'vocab.txt').write_text('\n'.join(vocab) + '\n')
+            tokenizer = EsmTokenizer(vocab_file=str(p / 'vocab.txt'))
+            model = EsmForMaskedLM(EsmConfig(
+                vocab_size=len(vocab), hidden_size=16, num_hidden_layers=1,
+                num_attention_heads=2, intermediate_size=32, pad_token_id=1,
+                mask_token_id=len(vocab) - 1, position_embedding_type='rotary',
+                max_position_embeddings=10,
+            )).eval()
+            empty = pd.DataFrame(columns=f.BASE_COLUMNS + f.FEATURE_COLUMNS)
+            orig_write = f.write_parquet
+            calls = []
+            def counting_write(frame, path):
+                calls.append(len(frame))
+                return orig_write(frame, path)
+            with patch.object(f, 'write_parquet', side_effect=counting_write):
+                result = f.compute_variants(
+                    model, tokenizer, win_seq, folds, zs, torch.device('cpu'),
+                    batch_size=2, out_path=p / 'features.parquet', completed=empty,
+                    window_start=win_start, checkpoint_every=3,
+                )
+            # 10 variants / batch_size 2 = 5 batches -> writes on batch 3 and batch 5 (2 writes, not 5).
+            self.assertEqual(calls, [6, 10])
+            f.validate_completed(result, folds, 16)

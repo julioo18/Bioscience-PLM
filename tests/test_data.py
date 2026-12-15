@@ -7,15 +7,16 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from tem1.data import (
+from bioscience_plm.data import (
     ASSAY_ID,
     parse_mutation,
     read_assay,
     read_reference,
     reconstruct_reference_from_rows,
     resolve_recorded_path,
+    resolve_sequence_window,
 )
-from tem1.download import download_file, extract_assay, prepare_data, verify_manifest
+from bioscience_plm.download import download_file, extract_assay, prepare_data, verify_manifest
 
 
 class DataTests(unittest.TestCase):
@@ -180,3 +181,26 @@ class DataTests(unittest.TestCase):
         bad_alt = [{"mutant": "A1C", "mutated_sequence": "GCD", "DMS_score": "-1.0"}]
         with self.assertRaisesRegex(ValueError, "expected 'C'"):
             reconstruct_reference_from_rows(bad_alt)
+
+    def test_resolve_sequence_window_forbid_and_centered(self):
+        spike_like = "A" * 1273
+        with self.assertRaisesRegex(ValueError, "context limit"):
+            resolve_sequence_window(spike_like, [331, 531], max_residues=1024, policy="forbid")
+
+        # ESM-2 (1024) and ESM-C (1022) resolve the exact same 1022-aa window for Spike RBD.
+        w_esm2 = resolve_sequence_window(spike_like, [331, 531], max_residues=1024, policy="centered_1022")
+        w_esmc = resolve_sequence_window(spike_like, [331, 531], max_residues=1022, policy="centered_1022")
+        self.assertEqual(w_esm2, w_esmc)
+        self.assertEqual((w_esm2.start, w_esm2.end, w_esm2.length), (1, 1022, 1022))
+        self.assertTrue(w_esm2.is_windowed)
+        self.assertEqual(w_esm2.to_local_position(331), 331)
+
+        # C-terminal mutated region shifts window cleanly to the right end.
+        c_term = "A" * 1500
+        w_cterm = resolve_sequence_window(c_term, [1200, 1400], max_residues=1024, policy="centered_1022")
+        self.assertEqual((w_cterm.start, w_cterm.end, w_cterm.length), (479, 1500, 1022))
+        self.assertEqual(w_cterm.to_local_position(1200), 722)
+
+        # Mutated span exceeding 1022 residues is rejected loudly.
+        with self.assertRaisesRegex(ValueError, "exceeds centered window"):
+            resolve_sequence_window("A" * 1863, [1, 1855], max_residues=1024, policy="centered_1022")

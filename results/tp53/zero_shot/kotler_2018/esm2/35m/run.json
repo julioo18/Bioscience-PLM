@@ -1,0 +1,62 @@
+{
+  "status": "complete",
+  "finished_at_utc": "2026-12-15T11:39:42.057484+00:00",
+  "model": {
+    "model_id": "facebook/esm2_t12_35M_UR50D",
+    "requested_revision": "6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+    "resolved_revision": "6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+    "parameter_count": 33501394,
+    "model_load_seconds_including_download": 0.23575812200033397,
+    "precision": "float32",
+    "scoring_method": "masked_marginals"
+  },
+  "performance": {
+    "device": "cuda:0",
+    "device_name": "NVIDIA GeForce RTX 3090",
+    "batch_size_positions": 8,
+    "n_masked_positions": 190,
+    "n_forward_batches": 24,
+    "warmup_batches": 1,
+    "warmup_seconds": 0.21137151600032666,
+    "inference_seconds": 0.7630177909995837,
+    "positions_per_second": 249.01123177100817,
+    "timing_scope": "masked batch construction, forward passes, log_softmax, CPU transfers and progress; excludes load, warmup, evaluation",
+    "cuda_peak_allocated_mib": 256.3466796875,
+    "cuda_peak_reserved_mib": 326.0,
+    "cuda_memory_scope": "PyTorch allocator peaks during scoring, including resident model; not total device usage"
+  },
+  "environment": {
+    "python": "3.12.16 (main, Oct 29 2026, 00:00:00) [GCC 16.2.1 20260819 (Red Hat 16.2.1-2)]",
+    "platform": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "cpu": "",
+    "logical_cpu_count": 16,
+    "torch_threads": 4,
+    "torch_cuda_version": "12.6",
+    "seed": 0,
+    "tf32": false,
+    "packages": {
+      "torch": "2.7.1+cu126",
+      "transformers": "4.57.1",
+      "numpy": "2.2.6",
+      "scipy": "1.15.3",
+      "matplotlib": "3.10.3"
+    },
+    "source_sha256": {
+      "__init__.py": "9e85ce24290135d5ecce3301d6f89f7005926f1faf3bef2f709e7feeff4ad167",
+      "__main__.py": "6d8b7d7846a845059d7a3107143f11131f63c5511d669b44085b15ec5e3d2279",
+      "benchmark.py": "b6faa5b8e1d5c99193b744ce2fe1a08abb6441352ce2e0ac5f098c57e224065e",
+      "cli.py": "7a943bf71c06a9441f722b0d9cd086bb3d52cc4338336329b34560f35d638df0",
+      "compare.py": "95871e0264a53d50023e1f39d6863064d57a82cbdbdc85b5495b43eed939242c",
+      "data.py": "222e4c577fb8f5112cb3462b850550a0805d99673c1c01b8700bf0fba8dc97b9",
+      "download.py": "5492385c18785f7a2d7913211128e53d276998232918bcdc01990522bfbe23a3",
+      "embeddings.py": "bd3f2767b5ad799e65bb7439951d84c74baa0a0c851653cf90ebe16674061a7a",
+      "esmc.py": "623004560bb74abaafa04e7fdd76751692eb896a90a36a01b8b802d950fe37ec",
+      "evaluation.py": "7f4f7d27f997be07db41131e30610e5f843d9383406f3a2b4427c97f37c9f9b4",
+      "folds.py": "baa5e740d525bb3384480ab6eaf1e6d5de2b6247b03b2a898201b5f6fb1ad24e",
+      "krr.py": "d399754b7a7049c53a06c318d5e4922116a3815dc63488eba92b84cf729eaf64",
+      "scoring.py": "b395bd483306c391895b9a6235c9a800c80550761d06e882342ab5f16f21308a",
+      "supervised.py": "c16db5d784b610c5dbc82bc0ed146cb1b32f954747356e26260c0af895880e26"
+    }
+  },
+  "run_seconds_including_load_and_outputs": 2.045891469999333
+}

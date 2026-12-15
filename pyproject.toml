@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tem1-zero-shot"
+name = "bioscience-plm"
 version = "0.1.0"
-description = "TEM-1 zero-shot benchmarks and Ridge regression on frozen protein embeddings"
+description = "ProteinGym experiments and comparative analysis of archived DMS assays"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
@@ -25,7 +25,8 @@ notebooks = ["nbformat>=5.10,<6", "nbclient>=0.10,<1", "ipykernel>=6,<8"]
 esmc = ["esm==3.2.1", "httpx==0.28.1", "biotite==1.5.0"]
 
 [project.scripts]
-tem1 = "tem1.cli:main"
+bioscience-plm = "bioscience_plm.cli:main"
+tem1 = "bioscience_plm.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

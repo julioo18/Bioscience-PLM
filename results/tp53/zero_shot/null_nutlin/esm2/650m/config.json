@@ -1,0 +1,7 @@
+{
+  "command": "reuse-scores",
+  "data_dir": "data/raw/tp53/P53_HUMAN_Giacomelli_2018_Null_Nutlin",
+  "assay_id": "P53_HUMAN_Giacomelli_2018_Null_Nutlin",
+  "source": "results/tp53/zero_shot/wt_nutlin/esm2/650m",
+  "output": "results/tp53/zero_shot/null_nutlin/esm2/650m"
+}

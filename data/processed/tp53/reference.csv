@@ -1,0 +1,5 @@
+DMS_id,seq_len,DMS_number_single_mutants,DMS_binarization_method,DMS_binarization_cutoff,raw_DMS_phenotype_name,raw_DMS_directionality
+P53_HUMAN_Giacomelli_2018_WT_Nutlin,393,7467,manual,-1,A549_p53WT_Nutlin-3_Z-score,-1
+P53_HUMAN_Giacomelli_2018_Null_Nutlin,393,7467,median,0.04438920187,A549_p53NULL_Nutlin-3_Z-score,-1
+P53_HUMAN_Giacomelli_2018_Null_Etoposide,393,7467,manual,-0.5,A549_p53NULL_Etoposide_Z-score,1
+P53_HUMAN_Kotler_2018,393,1048,manual,1,RFS_H1299,-1

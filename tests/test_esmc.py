@@ -12,7 +12,7 @@ class ESMCTests(unittest.TestCase):
         import torch
         from esm.models.esmc import ESMC
         from esm.tokenization import get_esmc_model_tokenizers
-        from tem1.esmc import ESMCAdapter
+        from bioscience_plm.esmc import ESMCAdapter
         self.torch = torch
         torch.manual_seed(7)
         self.tokenizer = get_esmc_model_tokenizers()
@@ -21,8 +21,8 @@ class ESMCTests(unittest.TestCase):
         self.model = ESMCAdapter(self.raw).eval()
 
     def test_tokenizer_alignment_and_special_tokens(self):
-        from tem1.scoring import encode_reference
-        from tem1.data import AMINO_ACIDS
+        from bioscience_plm.scoring import encode_reference
+        from bioscience_plm.data import AMINO_ACIDS
         encoded, positions, aa = encode_reference(self.tokenizer, AMINO_ACIDS)
         self.assertEqual(positions.tolist(), list(range(1, 21)))
         self.assertEqual(encoded['input_ids'][0, 0], 0)
@@ -32,8 +32,8 @@ class ESMCTests(unittest.TestCase):
         self.assertEqual(self.tokenizer.decode(list(aa.values())).replace(' ', ''), AMINO_ACIDS)
 
     def test_batching_matches_direct_single_site_logits(self):
-        from tem1.scoring import score_variants
-        from tem1.data import parse_mutation
+        from bioscience_plm.scoring import score_variants
+        from bioscience_plm.data import parse_mutation
         torch = self.torch
         sequence = 'ACD'
         variants = [parse_mutation(v, sequence) for v in ['D3A','A1D','C2D','A1C']]
@@ -61,7 +61,7 @@ class ESMCTests(unittest.TestCase):
             with self.assertRaises(ValueError): self.model(self.torch.tensor([[0,5,2]]))
 
     def test_unverified_revision_rejected_before_download(self):
-        from tem1.esmc import load_esmc, MODEL_ID
-        with patch('tem1.esmc.hf_hub_download') as download:
+        from bioscience_plm.esmc import load_esmc, MODEL_ID
+        with patch('bioscience_plm.esmc.hf_hub_download') as download:
             with self.assertRaises(ValueError): load_esmc(MODEL_ID,'main',self.torch.device('cpu'))
             download.assert_not_called()

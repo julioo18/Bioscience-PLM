@@ -1,0 +1,16 @@
+{
+  "assay_id": "P53_HUMAN_Giacomelli_2018_Null_Etoposide",
+  "prepared_at_utc": "2026-12-15T11:35:33.108112+00:00",
+  "archive_source": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/data/raw/proteingym_substitutions.zip",
+  "reference_source": "derived_from_archive",
+  "official_release": "user-supplied; verify release",
+  "archive_member": "DMS_ProteinGym_substitutions/P53_HUMAN_Giacomelli_2018_Null_Etoposide.csv",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "sha256": {
+    "DMS_substitutions.csv": "59bb0548f196183812460b709f1a0e7cbaba6784ca5cc989dd79d908de62ce91",
+    "P53_HUMAN_Giacomelli_2018_Null_Etoposide.csv": "4c7a24d5f9bf80f8e10afa9b0edb23f1301c497d1d2d096307f813a8ca7d3e0d",
+    "reference.fasta": "9e2c38aad49d0ca205ef7fd4246c0f16e6d26a75e2a70de799ae61f11f4af6b9",
+    "assay_metadata.json": "698fa142fc6a4e243c81e2592ca229ebc66d80ec8341e94c13c22c6f28bb6978",
+    "inspection.json": "807b17029cbe67ae5a4c254ba801779d3d1b0a2e11366fd2b3266637e2f4d29a"
+  }
+}

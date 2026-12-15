@@ -1,0 +1,38 @@
+{
+  "assay_id": "P53_HUMAN_Kotler_2018",
+  "n_folds": 5,
+  "seed": 0,
+  "n_variants": 1048,
+  "n_positions": 190,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 201,
+      "n_positions": 38
+    },
+    {
+      "fold": 1,
+      "n_variants": 223,
+      "n_positions": 38
+    },
+    {
+      "fold": 2,
+      "n_variants": 213,
+      "n_positions": 38
+    },
+    {
+      "fold": 3,
+      "n_variants": 198,
+      "n_positions": 38
+    },
+    {
+      "fold": 4,
+      "n_variants": 213,
+      "n_positions": 38
+    }
+  ],
+  "folds_sha256": "6c058444cc8f9229c6860f5bd77d28c4a40f1e04baa90945e86d0e0b67eef77b",
+  "assay_sha256": "0e6fd5232d1a6893fb310fea7d433b11dc6d1be708bc430b00075e27e9ecf886",
+  "position_map_from": null,
+  "position_map_from_sha256": null
+}

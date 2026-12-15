@@ -11,15 +11,17 @@ from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
-from tem1.data import sha256, write_json
-from tem1.krr import (
+from bioscience_plm.data import sha256, write_json
+from bioscience_plm.krr import (
     benchmark,
     compare_with_baseline,
     fit_outer_fold,
     paired_position_bootstrap,
+    resolve_baseline_dir,
     resolve_gammas,
+    validate_baseline_for_data,
 )
-from tem1.supervised import VECTOR_COLUMNS, load_results, metric_values, prepare_tables, result_table
+from bioscience_plm.supervised import VECTOR_COLUMNS, load_results, metric_values, prepare_tables, result_table
 
 
 class KRRTests(unittest.TestCase):
@@ -147,7 +149,7 @@ class KRRTests(unittest.TestCase):
                 seen.append(set(X_in[:, 0]))
                 return super().fit(X_in, y, sample_weight=sample_weight)
 
-        with patch('tem1.krr.StandardScaler', RecordingScaler), threadpool_limits(limits=1):
+        with patch('bioscience_plm.krr.StandardScaler', RecordingScaler), threadpool_limits(limits=1):
             fit_outer_fold(
                 X,
                 data.rows.DMS_score.to_numpy(),
@@ -237,6 +239,65 @@ class KRRTests(unittest.TestCase):
             (base_dir / 'predictions.csv').write_bytes(crlf_bytes)
             with self.assertRaises(ValueError):
                 compare_with_baseline(krr_df, base_dir, ('emb_mut_pos_delta',), replicates=50, seed=0)
+
+    def test_resolve_baseline_dir_and_eager_validation(self):
+        # Non-TEM-1 runs must never silently default to TEM-1's archived baseline.
+        self.assertIsNone(resolve_baseline_dir(None, False, 'NON_TEM1_ASSAY_2026'))
+        self.assertIsNone(resolve_baseline_dir(None, True, 'BLAT_ECOLX_Stiffler_2015'))
+
+        data = self.prepare()
+        with tempfile.TemporaryDirectory() as tmp:
+            base_dir = Path(tmp)
+            base_df = self.folds[['mutant', 'position', 'fold', 'DMS_score']].copy()
+            base_df['ridge_emb_mut_pos_delta'] = self.folds['DMS_score'] * 0.5
+            base_df.to_csv(base_dir / 'predictions.csv', index=False, lineterminator='\n')
+            write_json(
+                base_dir / 'metrics.json',
+                dict(
+                    status='complete',
+                    assay_id=data.assay_id,
+                    validation=dict(n_variants=len(base_df)),
+                    predictions_sha256=sha256(base_dir / 'predictions.csv'),
+                ),
+            )
+            validate_baseline_for_data(data, base_dir, ('emb_mut_pos_delta',))
+
+            # Missing requested representation fails eagerly.
+            with self.assertRaisesRegex(ValueError, 'none of the requested'):
+                validate_baseline_for_data(data, base_dir, ('mean_pooled',))
+
+            # Wrong assay_id fails eagerly.
+            write_json(
+                base_dir / 'metrics.json',
+                dict(
+                    status='complete',
+                    assay_id='OTHER_ASSAY_2026',
+                    validation=dict(n_variants=len(base_df)),
+                    predictions_sha256=sha256(base_dir / 'predictions.csv'),
+                ),
+            )
+            with self.assertRaisesRegex(ValueError, 'assay_id'):
+                validate_baseline_for_data(data, base_dir, ('emb_mut_pos_delta',))
+
+    def test_device_validation_and_cuda_parity_if_available(self):
+        data = self.prepare()
+        X = data.representation('emb_mut_pos_delta')
+        y = data.rows.DMS_score.to_numpy()
+        positions = data.rows.position.to_numpy()
+        folds = data.rows.fold.to_numpy()
+        with self.assertRaisesRegex(ValueError, 'Unsupported KRR device'):
+            fit_outer_fold(X, y, positions, folds, 0, [0.1, 10.0], [0.5, 2.0], device='tpu')
+
+        import torch
+        if torch.cuda.is_available():
+            with threadpool_limits(limits=1):
+                _, pred_cpu, rep_cpu = fit_outer_fold(X, y, positions, folds, 0, [0.1, 10.0], [0.5, 2.0], device='cpu')
+                _, pred_gpu, rep_gpu = fit_outer_fold(X, y, positions, folds, 0, [0.1, 10.0], [0.5, 2.0], device='cuda')
+            np.testing.assert_allclose(pred_gpu, pred_cpu, atol=1e-9, rtol=0)
+            self.assertEqual(rep_gpu['alpha'], rep_cpu['alpha'])
+            self.assertEqual(rep_gpu['gamma'], rep_cpu['gamma'])
+            for a, b in zip(rep_cpu['inner_mse_by_params'], rep_gpu['inner_mse_by_params']):
+                self.assertAlmostEqual(a['mean_mse'], b['mean_mse'], places=9)
 
 
 if __name__ == '__main__':

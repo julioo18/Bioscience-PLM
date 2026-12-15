@@ -1,0 +1,112 @@
+"""Catalogue of the archived studies. Paths are relative to the project root.
+
+Keep the original TEM-1 paths so all archived input checksums remain usable.
+A study identifies one experimental readout, not just a protein.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+
+ARCHIVE = Path("data/raw/proteingym_substitutions.zip")
+CHECKPOINT = "facebook/esm2_t30_150M_UR50D"
+REVISION = "a695f6045e2e32885fa60af20c13cb35398ce30c"
+ALL_REPRESENTATIONS = (
+    "emb_mut_pos",
+    "mean_local_5",
+    "mean_local_10",
+    "mean_local_20",
+    "mean_pooled",
+    "emb_mut_pos_delta",
+    "emb_mut_pos_delta_mean_pooled",
+)
+
+
+@dataclass(frozen=True)
+class Study:
+    assay_id: str
+    label: str
+    raw_dir: Path
+    folds: Path
+    features: Path
+    zero_shot: Path
+    supervised: Path
+    supervised_runs: tuple[str, ...] = ("baseline",)
+    archived_esmc: bool = False
+    esm2_zero_shot_sizes: tuple[str, ...] = ("35m", "150m", "650m")
+    krr_representations: tuple[str, ...] = ("emb_mut_pos_delta",)
+    embedding_size: str = "150m"
+    esmc_comparison_baseline: str | None = "650m"
+
+    @property
+    def member(self):
+        return f"DMS_ProteinGym_substitutions/{self.assay_id}.csv"
+
+
+def protein_study(
+    protein: str,
+    short_name: str,
+    label: str,
+    assay_id: str,
+    *,
+    feature_group: str | None = None,
+    embedding_size: str = "150m",
+    esm2_zero_shot_sizes: tuple[str, ...] = ("150m", "650m"),
+    archived_esmc: bool = True,
+    supervised_runs: tuple[str, ...] = ("baseline", "krr_rbf"),
+    krr_representations: tuple[str, ...] = ("emb_mut_pos_delta",),
+    esmc_comparison_baseline: str | None = "650m",
+) -> Study:
+    """Construct a Study with the standard multi-protein directory layout."""
+    group = feature_group or short_name
+    return Study(
+        assay_id=assay_id,
+        label=label,
+        raw_dir=Path("data/raw") / protein / assay_id,
+        folds=Path("data/processed") / protein / f"{assay_id}_folds.csv",
+        features=Path(f"features/{protein}_{group}_esm2_{embedding_size}"),
+        zero_shot=Path("results") / protein / "zero_shot" / short_name,
+        supervised=Path("results") / protein / "supervised" / short_name,
+        supervised_runs=supervised_runs,
+        archived_esmc=archived_esmc,
+        esm2_zero_shot_sizes=esm2_zero_shot_sizes,
+        krr_representations=krr_representations,
+        embedding_size=embedding_size,
+        esmc_comparison_baseline=esmc_comparison_baseline,
+    )
+
+
+TEM1 = Study(
+    "BLAT_ECOLX_Stiffler_2015", "TEM-1", Path("data/raw/tem1"),
+    Path("data/processed/stiffler_single_folds.csv"), Path("features/esm2_150m"),
+    Path("results/zero_shot"), Path("results/supervised"),
+    supervised_runs=("baseline", "global_extension", "krr_rbf"), archived_esmc=True,
+    esm2_zero_shot_sizes=("35m", "150m", "650m"),
+    krr_representations=("emb_mut_pos_delta",),
+    embedding_size="150m", esmc_comparison_baseline="650m",
+)
+# Aliases for the original unqualified commands. Other studies use explicit paths.
+DEFAULT_STUDY = TEM1
+
+
+def _p53(name, label, assay, group):
+    return protein_study(
+        "tp53",
+        name,
+        label,
+        "P53_HUMAN_" + assay,
+        feature_group=group,
+        esm2_zero_shot_sizes=("35m", "150m", "650m"),
+        archived_esmc=True,
+        supervised_runs=("baseline", "krr_rbf"),
+        krr_representations=ALL_REPRESENTATIONS,
+        embedding_size="150m",
+        esmc_comparison_baseline="650m",
+    )
+
+
+TP53 = (
+    _p53("wt_nutlin", "WT Nutlin", "Giacomelli_2018_WT_Nutlin", "giacomelli_r72"),
+    _p53("null_nutlin", "Null Nutlin", "Giacomelli_2018_Null_Nutlin", "giacomelli_r72"),
+    _p53("null_etoposide", "Null Etoposide", "Giacomelli_2018_Null_Etoposide", "giacomelli_r72"),
+    _p53("kotler_2018", "Kotler", "Kotler_2018", "kotler_p72"),
+)
+STUDIES = (TEM1, *TP53)
