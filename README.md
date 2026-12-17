@@ -2,7 +2,7 @@
 
 **Quale rappresentazione di una sostituzione amminoacidica descrive meglio il suo effetto sperimentale?** Confrontiamo TEM-1 e p53 in cinque saggi di [ProteinGym](https://github.com/OATML-Markslab/ProteinGym). Ogni regressore è addestrato e valutato all’interno del proprio saggio. La domanda è se lo stesso confronto fra rappresentazioni dia risultati simili in condizioni diverse.
 
-[Biologia](#1-biologia-e-fitness) · [Dati e struttura](#2-dati-e-struttura) · [Zero-shot](#3-zero-shot) · [Embedding](#4-embedding) · [Ridge e Kernel Ridge](#5-ridge-e-kernel-ridge) · [Uso e riproducibilità](#6-uso-e-riproducibilità)
+[Biologia](#1-biologia-e-fitness) · [Dati e struttura](#2-dati-e-struttura) · [Zero-shot](#3-zero-shot) · [Embedding](#4-embedding) · [Ridge e Kernel Ridge](#5-ridge-e-kernel-ridge) · [Regioni di p53](#analisi-regionale-di-p53) · [Uso e riproducibilità](#6-uso-e-riproducibilità)
 
 Il [notebook p53](notebooks/tp53_exploration.ipynb) verifica le predizioni su CPU e mostra i confronti tra modelli. Sono disponibili il [riepilogo delle metriche](results/summary.csv) e le [differenze appaiate su p53](results/tp53/comparisons.csv).
 
@@ -10,11 +10,11 @@ Il [notebook p53](notebooks/tp53_exploration.ipynb) verifica le predizioni su CP
 
 Una proteina è una catena di amminoacidi (`aa`), detti *residui*, con un verso chimico dall’estremità **N-terminale** (posizione 1) alla **C-terminale** (posizione finale). Il **wild type (WT)** è la sequenza di riferimento. Una sostituzione cambia un singolo residuo: in `H24V`, per esempio, la valina prende il posto dell’istidina alla posizione 24.
 
-Alcune proteine si ripiegano in un unico **dominio globulare** compatto; altre hanno un’architettura **multi-dominio** in cui regioni strutturate convivono con tratti flessibili privi di una forma 3D rigida (**IDR**, *intrinsically disordered regions*). Oltre alla sequenza, i saggi di ProteinGym si distinguono per **taxon** (gruppo biologico d’origine), **fenotipo misurato** (`coarse_selection_type`: crescita/sopravvivenza `OrganismalFitness`, `Activity`, `Binding`, `Expression` o `Stability`) e **profondità dell’allineamento multiplo di sequenze (MSA)**, riassunta da $N_{\text{eff}}/L$ (numero effettivo di omologhi non ridondanti diviso per la lunghezza della proteina: un proxy di quanti esempi evolutivi di quella famiglia esistono nei database).
+Una proteina può contenere più **domini**, regioni con una struttura e una funzione riconoscibili. Le **regioni intrinsecamente disordinate** (IDR) possono assumere diverse conformazioni.
 
-**TEM-1** (`Prokaryote`, `OrganismalFitness`, MSA `High` con $N_{\text{eff}}/L = 178,0$) è una beta-lattamasi batterica a singolo dominio globulare (`24–286`, dopo il peptide segnale) che può inattivare l’ampicillina e proteggere *E. coli*. In questo saggio una fitness maggiore corrisponde a una migliore prestazione del batterio sotto antibiotico. Una protezione compromessa può ridurne la crescita. La crescita dipende da più fattori, tra cui catalisi, stabilità e quantità di enzima. Da sola non identifica il meccanismo, la patogenicità o la capacità dell’antibiotico di uccidere. Il nostro obiettivo è prevedere gli effetti delle sostituzioni in entrambe le direzioni.
+**TEM-1** è una beta-lattamasi globulare con [due domini strutturali](https://pubmed.ncbi.nlm.nih.gov/1544485/). Può inattivare l’ampicillina e proteggere *E. coli*. In questo saggio una fitness maggiore corrisponde a una migliore prestazione del batterio sotto antibiotico. Una protezione compromessa può ridurne la crescita. La crescita dipende da più fattori, tra cui catalisi, stabilità e quantità di enzima. Da sola non identifica il meccanismo, la patogenicità o la capacità dell’antibiotico di uccidere. Il nostro obiettivo è prevedere gli effetti delle sostituzioni in entrambe le direzioni.
 
-**p53** (`Human`, `OrganismalFitness`, MSA `Low` con $N_{\text{eff}}/L \approx 0,37\text{–}0,39$), codificata dal gene **TP53**, partecipa al controllo della proliferazione cellulare ed è una proteina multi-dominio in cui il dominio strutturato di legame al DNA (**DBD**, ~`95–292`) è affiancato da ampie regioni N- e C-terminali intrinsecamente disordinate. I tre saggi [Giacomelli](https://pmc.ncbi.nlm.nih.gov/articles/PMC6168352/) coprono l’intera sequenza (`1–393`, variante WT `R72`) e differiscono per trattamento o presenza della p53 endogena (*WT* e *Null* descrivono il contesto cellulare). [Kotler](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA473655) campiona invece solo il DBD (`102–292`) su un WT con polimorfismo naturale `P72`. I punteggi descrivono il comportamento nel rispettivo esperimento e non classificano la patogenicità clinica delle varianti.
+**p53**, codificata dal gene **TP53**, partecipa al controllo della proliferazione cellulare. I tre saggi [Giacomelli](https://pmc.ncbi.nlm.nih.gov/articles/PMC6168352/) coprono l’intera sequenza (1–393, R72) e differiscono per trattamento o presenza della p53 endogena (*WT* e *Null* descrivono il contesto cellulare). [Kotler](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA473655) campiona solo siti del dominio di legame al DNA (**DBD**), con un riferimento diverso (P72). I punteggi descrivono il comportamento nel rispettivo esperimento e non classificano la patogenicità clinica delle varianti.
 
 ## 2. Dati e struttura
 
@@ -27,6 +27,8 @@ Il *deep mutational scanning* (DMS) misura tante varianti in parallelo. I cambia
 | p53 Null Nutlin | Human | OrganismalFitness | 1–393 | 7.467 | 393 | 393 | 0,39 (Low) | Mediana 0,0444 |
 | p53 Null Etoposide | Human | OrganismalFitness | 1–393 | 7.467 | 393 | 393 | 0,39 (Low) | Manuale −0,5 |
 | p53 Kotler | Human | OrganismalFitness | 102–292 | 1.048 | 190 | 393 | 0,37 (Low) | Manuale 1 |
+
+Il *taxon* indica l’origine biologica e il fenotipo la proprietà misurata. La colonna `MSA_Neff_L` del catalogo riassume la profondità dell’allineamento multiplo di sequenze (MSA), tenendo conto della ridondanza. Non misura direttamente la conservazione né il numero di omologhi visti nel pretraining.
 
 Per [Stiffler et al.](https://ranganathanlab.org/wp-content/uploads/2018/03/Stiffler_Ranganathan.pdf) la condizione è 2.500 µg/mL di ampicillina. I siti vanno da 24 a 286 e manca `H24A`. Lo score è il logaritmo in base 10 del rapporto fra arricchimento della variante e del WT. Vicino a zero significa prestazione simile al WT, negativo inferiore, positivo superiore. Zero non significa assenza di crescita. Il punteggio non è una percentuale di sopravvivenza.
 
@@ -90,7 +92,7 @@ Ogni sito compare nel test una sola volta. Nel training esterno, `GroupKFold(4)`
 
 Il [CSV](results/summary.csv) separa media e deviazione standard campionaria sui cinque fold dalla metrica aggregata su tutte le predizioni. Per le regressioni include RMSE e MAE, errori sulla scala del saggio. La [Kernel Ridge RBF su TEM-1](results/supervised/krr_rbf/metrics.json) raggiunge 0,7701 su sito + delta contro 0,7605 di Ridge.
 
-Con [Ridge](results/contrasts.csv) su Null Etoposide, la finestra ±20 supera il solo sito di 0,0403 in Spearman OOF. Il vantaggio rispetto a sito + delta + globale scende a 0,0012. Nei tre Giacomelli aggiungere la media globale a sito + delta migliora Spearman in cinque fold su cinque. Al contrario, su TEM-1 (−0,1016) e su p53 Kotler (−0,0304) — entrambi concentrati su un singolo dominio strutturato, senza il contrasto fra code disordinate e DBD presente nei saggi Giacomelli sull’intera p53 — la finestra ±20 peggiora rispetto al solo sito. Questa lettura resta esplorativa e va verificata su altre proteine.
+Con [Ridge](results/contrasts.csv), la finestra ±20 rispetto al solo sito guadagna 0,0403 in Spearman OOF su Null Etoposide e perde 0,1016 su TEM-1 e 0,0304 su Kotler. Per Kotler l’intervallo comprende lo zero. Nei tre Giacomelli aggiungere la media globale a sito + delta migliora Spearman in cinque fold su cinque.
 
 ![Spearman OOF di Ridge e Kernel Ridge nelle 28 coppie saggio e rappresentazione di p53](results/tp53/krr_comparison.png)
 
@@ -101,6 +103,20 @@ Tra i regressori, KRR con sito + delta + globale raggiunge il massimo su WT Nutl
 **Come leggere gli intervalli.** Per zero-shot e regressori usiamo un bootstrap appaiato per posizione con 2.000 ripetizioni e seed 0. Estraiamo con ripetizione tanti siti quanti ne ha il saggio. Ogni sito porta tutte le sue sostituzioni per entrambi i metodi. Le predizioni restano fisse. I percentili 2,5 e 97,5 delle differenze descrivono la sensibilità alla composizione dei siti. Gli intervalli sono esplorativi, senza correzione per confronti multipli. Non misurano la variabilità del training o delle repliche di laboratorio.
 
 I saggi di p53 non sono proteine indipendenti. La valutazione su siti esclusi dal training non misura il trasferimento di un regressore a proteine nuove. Una finestra lungo la sequenza non identifica i vicini tridimensionali. Questi confronti non isolano l’effetto della struttura o della storia evolutiva.
+
+### Analisi regionale di p53
+
+**Il vantaggio della finestra cambia dentro e fuori dal DBD?** Nei Giacomelli separiamo le predizioni OOF di Ridge in base alla posizione mutata. Ricalcoliamo i ranghi in ciascuna regione e definiamo **Δρ = ρ(finestra ±20) − ρ(sito)**. Un contrasto positivo indica un vantaggio maggiore fuori dal DBD.
+
+Manteniamo [95–292](https://www.nature.com/articles/s41392-025-02549-5) come nel notebook originario. Ripetiamo il calcolo con [102–292](https://pmc.ncbi.nlm.nih.gov/articles/PMC3499055/), altra definizione pubblicata. Cambiano gruppo sette siti. Kotler copre solo 190 siti tra 102 e 292 e manca il 103, quindi manca il gruppo esterno.
+
+| Saggio | Δρ dentro 95–292 | Δρ fuori | Fuori − dentro [IC 95%] | Fuori − dentro con 102–292 [IC 95%] |
+|---|---:|---:|---:|---:|
+| WT Nutlin | +0,0046 | +0,0580 | +0,0534 [−0,0149, +0,1210] | +0,0476 [−0,0252, +0,1156] |
+| Null Nutlin | +0,0085 | +0,0555 | +0,0469 [−0,0280, +0,1187] | +0,0496 [−0,0257, +0,1240] |
+| Null Etoposide | −0,0119 | +0,1272 | **+0,1391 [+0,0446, +0,2248]** | **+0,1366 [+0,0495, +0,2281]** |
+
+Ricampioniamo i siti separatamente nelle due regioni e calcoliamo il contrasto in ogni ripetizione. Solo in **Null Etoposide** l’intervallo del contrasto esclude lo zero con entrambi i confini. È un’analisi esplorativa su [predizioni esistenti](results/tp53/regions.csv). Le finestre possono attraversare il confine e la parte esterna include anche il dominio strutturato di tetramerizzazione. Il risultato da solo non dimostra un effetto del disordine.
 
 ## 6. Uso e riproducibilità
 
@@ -115,12 +131,13 @@ export HF_HOME="$PWD/.cache/huggingface"
 export MPLCONFIGDIR="$PWD/.cache/matplotlib"
 ```
 
-Il primo comando controlla checksum, allineamento, fold e metriche su CPU. Il secondo rigenera i tre CSV in percorsi nuovi e richiede più tempo per il bootstrap dei contrasti Ridge.
+Il primo comando controlla checksum, allineamento, fold e metriche su CPU. I due successivi rigenerano i CSV in percorsi nuovi. L’[analisi regionale](src/bioscience_plm/tp53_regions.py) richiede solo i risultati Ridge e i relativi input archiviati, senza riaddestramento.
 
 ```bash
 bioscience-plm report
 bioscience-plm report --output results/summary_repeat.csv --contrasts results/contrasts_repeat.csv \
   --tp53-comparisons results/tp53_repeat.csv
+python -m bioscience_plm.tp53_regions --output results/tp53_regions_repeat.csv
 python -m unittest discover -s tests -v
 ```
 

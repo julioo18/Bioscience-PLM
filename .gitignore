@@ -291,6 +291,7 @@ __marimo__/
 /results/tp53/*
 !/results/tp53/provenance.json
 !/results/tp53/comparisons.csv
+!/results/tp53/regions.csv
 !/results/tp53/krr_comparison.png
 !/results/tp53/zero_shot/
 !/results/tp53/supervised/
