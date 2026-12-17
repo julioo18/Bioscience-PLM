@@ -92,23 +92,23 @@ Il controllo *WT-marginals* usa il WT **senza mascheramento**. È distinto dal c
 
 ## 5. Ridge e Kernel Ridge
 
-**Ridge** combina linearmente le feature. **Kernel Ridge (KRR)** con kernel RBF consente relazioni non lineari. Su p53 confrontiamo i due regressori per ciascuna delle sette rappresentazioni ESM-2 150M. Cambia il regressore, restano fissi i cinque fold per posizione.
+**Ridge** combina linearmente le feature. **Kernel Ridge (KRR)** con kernel RBF permette di modellare relazioni non lineari. Per confrontarli negli otto saggi teniamo fissi gli embedding di ESM-2 150M, la rappresentazione **sito + delta** e i fold. Solo per p53 il confronto fra regressori copre tutte e sette le rappresentazioni.
 
-Ogni sito compare nel test una sola volta. Nel training esterno, `GroupKFold(4)` separa ancora per sito. In ogni split interno stimiamo `StandardScaler` sul solo training. Scegliamo i parametri con il minimo errore quadratico medio di validazione, dando pari peso ai quattro split. Ridge sceglie la regolarizzazione α. KRR sceglie anche γ, che controlla quanto rapidamente cala la somiglianza con la distanza (11 valori di α × 7 di γ). Ristimiamo il modello sul training esterno e raccogliamo una predizione fuori training (*out of fold*, OOF) per variante.
+I **cinque fold esterni** sono prefissati per posizione. Ogni sito compare nel test una sola volta. Sul solo training esterno, `GroupKFold(4)` crea quattro suddivisioni interne per posizione. In ciascuna stimiamo `StandardScaler` sui dati di addestramento. Scegliamo i parametri minimizzando l’errore quadratico medio di validazione, con pari peso per le quattro suddivisioni. Ridge sceglie la regolarizzazione α. KRR sceglie anche γ, che regola quanto rapidamente cala la somiglianza con la distanza. Ristimiamo il modello sul training esterno e raccogliamo una predizione fuori training (*out of fold*, OOF) per variante.
 
 ### Confronto fra otto saggi
 
 Ogni colonna rappresenta un saggio. Le due heatmap condividono la scala di Spearman sul saggio completo. Per i regressori si usano le predizioni OOF riunite. Il **grassetto** evidenzia il massimo fra le righe mostrate, senza implicare significatività statistica.
 
-**Quanto conta la rappresentazione?** A parità di regressore, aggiungere il delta al sito migliora Ridge in tutti gli otto saggi. Aggiungere anche la media globale aiuta nei tre Giacomelli e nei due CYP2C9, penalizza CALM1 e dà una [differenza incerta](results/contrasts.csv) su TEM-1 e Kotler.
+**Quanto conta la rappresentazione?** Con Ridge, sito + delta ottiene uno Spearman più alto del solo sito negli otto saggi. Aggiungere anche la media globale aumenta la correlazione nei tre Giacomelli e nei due CYP2C9 e la riduce su CALM1. Per TEM-1 e Kotler l’[intervallo della differenza](results/contrasts.csv) comprende zero.
 
 ![Spearman OOF di Ridge sulle sette rappresentazioni per ciascun saggio](results/ridge_all_assays.png)
 
-**Quanto conta il metodo?** Confrontiamo tre modelli zero-shot mascherati e due regressori sulla stessa rappresentazione, sito + delta. KRR supera Ridge negli otto saggi. Il vantaggio cambia da saggio a saggio e riguarda soltanto quattro proteine.
+**KRR supera Ridge in 8 saggi su 8 con sito + delta.** Il guadagno osservato in Spearman OOF varia da +0,0060 a +0,0369. In **7 saggi su 8** l’intervallo bootstrap appaiato al 95% della differenza KRR − Ridge è interamente positivo. Per Kotler la stima è +0,0060 con intervallo [−0,0061, +0,0183]. Gli otto saggi riguardano quattro proteine, alcune valutate più volte. Questi risultati non garantiscono lo stesso vantaggio su nuove proteine.
 
 ![Spearman di ESM-2 150M e 650M, ESM-C 600M, Ridge e KRR sui saggi completi](results/methods_all_assays.png)
 
-Il [riepilogo](results/summary.csv) distingue Spearman aggregato da media e deviazione standard sui fold e riporta anche RMSE e MAE per i regressori. Una media fra residui vicini lungo la sequenza non identifica i vicini tridimensionali.
+Il [notebook](notebooks/human_phenotypes.ipynb) riporta le differenze e gli intervalli per saggio. Il [riepilogo](results/summary.csv) distingue Spearman aggregato da media e deviazione standard sui fold e riporta anche RMSE e MAE per i regressori.
 
 **Intervalli al 95%.** Nel bootstrap appaiato estraiamo con ripetizione tanti siti quanti ne ha il saggio. Ogni sito porta tutte le sue varianti per entrambi i metodi. I percentili 2,5 e 97,5 delle differenze su 2.000 ripetizioni (seed 0) descrivono la sensibilità alla composizione dei siti, a predizioni fisse. Gli intervalli sono esplorativi, senza correzione per confronti multipli. Non misurano la variabilità del training, delle repliche di laboratorio o il trasferimento ad altre proteine.
 
@@ -121,9 +121,13 @@ Il [riepilogo](results/summary.csv) distingue Spearman aggregato da media e devi
 <details>
 <summary>Perché CALM1 è difficile? Due controlli facoltativi sui dati pubblicati</summary>
 
-**Significato del punteggio e *target sensitivity* (ipercomplementazione).** Nel saggio di complementazione nel lievito di Weile, `0` e `1` corrispondono alle mediane delle varianti con stop prematuro e delle varianti sinonime (comportamento del WT umano). **487 varianti su 1.813** (`26,9%`) superano `1` (*ipercomplementazione*): fanno crescere il lievito meglio della calmodulina umana WT. Un pLM zero-shot valuta però la compatibilità con i vincoli evolutivi naturali — dove su una proteina conservata come CALM1 quasi ogni cambio chimico forte viene penalizzato — creando inversioni nette rispetto al saggio (per esempio `E46P` e `V56K` sono 1ª e 2ª nel saggio con `+1,362` e `+1,342`, ma ricevono score ESM-C sotto mediana: `−11,85` e `−14,86`). Nella scala alternativa pubblicata dagli autori (*flipped*, pensata per rilevare ogni deviazione dal WT in difetto o in eccesso), i valori $y > 1$ diventano $1/y$ (es. `1,25 → 0,80`): a predizioni fisse, ESM-C passa da `0,252` a `0,362` (ESM-2 150M da `0,195` a `0,253`, 650M da `0,212` a `0,267`). Cambia la domanda a cui risponde la graduatoria sperimentale; **il benchmark mantiene il target originale ProteinGym.**
+**Che cosa significa superare 1?** Nel saggio di Weile, 0 e 1 corrispondono alle mediane delle varianti con stop prematuro e delle varianti sinonime. **487 varianti su 1.813 (26,9%)** superano 1. È il criterio descrittivo di *ipercomplementazione*. La soglia da sola non dimostra un vantaggio significativo di ogni variante rispetto al WT. ESM-C preferisce il residuo originale in tutti i confronti osservati. Questa preferenza riguarda il modello e non stabilisce un ottimo evolutivo.
 
-**Somiglianza fra misure dello stesso sito (*same-site agreement*).** Guardando **solo i `DMS_score` sperimentali** (nessun modello ML), in ogni sito con almeno due varianti estraiamo a caso due sostituzioni distinte senza reinserimento: il punteggio della prima va nella lista A e quello della seconda nella lista B, con i siti appaiati nello stesso ordine, poi calcoliamo Spearman fra le due liste (media su 2.000 estrazioni, seed 0; ogni sito idoneo pesa una volta). È una misura sui ranghi di quanto la varianza sia *tra siti* rispetto a *entro sito*: otteniamo `0,093` su CALM1, `0,553` e `0,463` su CYP2C9 e `0,492–0,771` su p53. In linea con [Vieira, Lin e Wilke (2026)](https://doi.org/10.64898/2026.03.08.710389), un segnale *tra siti* molto debole si accompagna a maggiore difficoltà in zero-shot, in `GroupKFold` per posizione e soprattutto nelle finestre 1D (`0,002–0,040` su CALM1), che attenuano l’identità della singola sostituzione. Questo controllo descrive i dati e non separa quanto del risultato dipenda da effetti biologici residuo-specifici o da rumore sperimentale.
+**Quanto conta la definizione del target?** Nella convenzione alternativa di Weile (*flipped*) ogni valore sopra 1 diventa il suo reciproco. Per esempio, 1,25 diventa 0,80. Con le stesse predizioni di ESM-C cambia la graduatoria sperimentale e Spearman passa da 0,252 a 0,362. **Il risultato ufficiale resta 0,252** sul target originale ProteinGym.
+
+**Quanto è stabile la graduatoria dei siti?** Per ciascun sito con almeno due varianti estraiamo due sostituzioni distinte. Confrontiamo le due graduatorie dei siti ottenute dai soli punteggi sperimentali. La media di 2.000 correlazioni di Spearman (seed 0) è 0,093 su CALM1, 0,553 e 0,463 su CYP2C9 e 0,492–0,771 su p53.
+
+Il nostro *same-site agreement* descrive la stabilità dei ranghi. [Vieira, Lin e Wilke (2026)](https://pmc.ncbi.nlm.nih.gov/articles/PMC13060825/) studiano la variabilità tra siti ed entro sito con due statistiche diverse, RVSM e FHVS. La nostra correlazione non stima una quota di varianza. Il valore basso su CALM1 può riflettere effetti specifici delle sostituzioni o rumore sperimentale. Che la media locale attenui informazioni sulla sostituzione resta un’ipotesi.
 
 Il [modulo facoltativo](src/bioscience_plm/calm1.py) riproduce entrambe le tabelle offline dalla radice con `python -m bioscience_plm.calm1`. Il [CSV ridotto](data/processed/calm1/weile_2017_scores.csv) deriva da [Weile et al., 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5740498/), [Dataset EV1](https://pmc-oa-opendata.s3.amazonaws.com/PMC5740498.1/MSB-13-957-s003.zip) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Abbiamo allineato per `mut` la colonna `screen.score` di `CALM1_scores.csv` e `CALM1_flipped_scores.csv` alle 1.813 varianti ProteinGym, rinominando le colonne. I punteggi imputati o affinati sono esclusi.
 
@@ -138,7 +142,7 @@ Su [TEM-1](results/supervised/krr_rbf/metrics.json) KRR raggiunge 0,7701 contro 
 
 ![Spearman OOF di Ridge e Kernel Ridge nelle 28 coppie saggio e rappresentazione di p53](results/tp53/krr_comparison.png)
 
-Su p53 KRR supera Ridge in [25 confronti su 28](results/tp53/comparisons.csv). In 19 l’intero intervallo è positivo. KRR con sito + delta + globale raggiunge il massimo fra i regressori su WT Nutlin (0,8327), Null Nutlin (0,6517) e Kotler (0,6755). Su Null Etoposide prevale di poco la finestra ±20 (0,6452 contro 0,6434).
+Estendendo il confronto su p53 a tutte le sette rappresentazioni, KRR supera Ridge in [25 confronti su 28](results/tp53/comparisons.csv). In 19 l’intero intervallo è positivo. Qui ogni confronto riguarda una coppia saggio–rappresentazione. KRR con sito + delta + globale raggiunge il massimo fra i regressori su WT Nutlin (0,8327), Null Nutlin (0,6517) e Kotler (0,6755). Su Null Etoposide prevale di poco la finestra ±20 (0,6452 contro 0,6434).
 
 Sugli altri saggi valutiamo KRR solo su sito + delta. La tabella riporta Spearman OOF. L’ultima colonna confronta le due configurazioni Ridge.
 
