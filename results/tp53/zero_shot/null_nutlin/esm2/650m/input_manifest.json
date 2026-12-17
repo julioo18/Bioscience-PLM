@@ -1,0 +1,16 @@
+{
+  "assay_id": "P53_HUMAN_Giacomelli_2018_Null_Nutlin",
+  "prepared_at_utc": "2026-12-15T11:35:32.689776+00:00",
+  "archive_source": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/data/raw/proteingym_substitutions.zip",
+  "reference_source": "derived_from_archive",
+  "official_release": "user-supplied; verify release",
+  "archive_member": "DMS_ProteinGym_substitutions/P53_HUMAN_Giacomelli_2018_Null_Nutlin.csv",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "sha256": {
+    "DMS_substitutions.csv": "f54f45e0096686b1192f220a3a5af7d34e4cdf373aecd3760d417e6554b687ea",
+    "P53_HUMAN_Giacomelli_2018_Null_Nutlin.csv": "cb68559e515c44aa3ba42a56085c011c739d41b83e1fd815c0a8b4d2cd0a0f29",
+    "reference.fasta": "6889129892fefccbce71c73b8c0a3338a7c453d41ad9d1c74a05bf9c6a59892c",
+    "assay_metadata.json": "adff3338adbff328cf568f3c8c2fcdceb174a92f8192bd96842208015b7e2e85",
+    "inspection.json": "8fc93e336536641ca8274b5703db0fe2f204edcf4df60b3951686384ce6bda50"
+  }
+}

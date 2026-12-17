@@ -1,209 +1,162 @@
 # Bioscience-PLM
 
-Studiamo gli effetti delle sostituzioni amminoacidiche di TEM-1 con ESM-2 ed ESM-C. Il progetto ha **tre passaggi**: predizione zero-shot, preparazione degli embedding e regressione supervisionata. I risultati salvati permettono di esplorare il confronto senza ripetere l’inferenza dei modelli proteici.
+**Quale rappresentazione di una sostituzione amminoacidica descrive meglio il suo effetto sperimentale?** Confrontiamo TEM-1 e p53 in cinque saggi di [ProteinGym](https://github.com/OATML-Markslab/ProteinGym). Ogni regressore è addestrato e valutato all’interno del proprio saggio. La domanda è se lo stesso confronto fra rappresentazioni dia risultati simili in condizioni diverse.
 
-**Indice:** [Obiettivo biologico](#1-obiettivo-biologico-e-fitness) · [Dati e struttura](#2-dataset-e-struttura) · [Zero-shot](#3-zero-shot) · [Embedding](#4-preparazione-degli-embedding) · [Supervised](#5-supervised-con-ridge) · [Installazione e riproducibilità](#6-installazione-riproducibilità-e-limiti)
+[Biologia](#1-biologia-e-fitness) · [Dati e struttura](#2-dati-e-struttura) · [Zero-shot](#3-zero-shot) · [Embedding](#4-embedding) · [Ridge e Kernel Ridge](#5-ridge-e-kernel-ridge) · [Regioni di p53](#analisi-regionale-di-p53) · [Uso e riproducibilità](#6-uso-e-riproducibilità)
 
-## 1. Obiettivo biologico e fitness
+Il [notebook p53](notebooks/tp53_exploration.ipynb) verifica le predizioni su CPU e mostra i confronti tra modelli. Sono disponibili il [riepilogo delle metriche](results/summary.csv) e le [differenze appaiate su p53](results/tp53/comparisons.csv).
 
-Le proteine sono catene di amminoacidi, detti *residui*. **TEM-1 è una beta-lattamasi**, un enzima che può inattivare antibiotici beta-lattamici come l’ampicillina. Una TEM-1 sufficientemente funzionante può proteggere il batterio **Escherichia coli** che la produce.
+## 1. Biologia e fitness
 
-Il **wild type (WT)** è la sequenza di riferimento. Una sostituzione come `H24V` cambia l’istidina (`H`) alla posizione 24 in valina (`V`), producendo una variante.
+Una proteina è una catena di amminoacidi (`aa`), detti *residui*, con un verso chimico dall’estremità **N-terminale** (posizione 1) alla **C-terminale** (posizione finale). Il **wild type (WT)** è la sequenza di riferimento. Una sostituzione cambia un singolo residuo: in `H24V`, per esempio, la valina prende il posto dell’istidina alla posizione 24.
 
-Qui la **fitness** misura la prestazione del batterio sotto antibiotico: maggiore fitness significa che il batterio se la cava meglio nelle condizioni del saggio. Compromettere la protezione può aumentare la sensibilità all’ampicillina e ridurre la crescita. La crescita è però una misura complessiva: non identifica automaticamente cambiamenti nella catalisi, stabilità, quantità della proteina o altri fattori.
+Una proteina può contenere più **domini**, regioni con una struttura e una funzione riconoscibili. Le **regioni intrinsecamente disordinate** (IDR) possono assumere diverse conformazioni.
 
-Fitness, patogenicità e capacità dell’antibiotico di uccidere non sono misure intercambiabili. L’interesse applicativo è comprendere fenomeni utili a contrastare la resistenza. **Il nostro obiettivo è migliorare la previsione degli effetti in entrambe le direzioni**, non massimizzare la fitness batterica.
+**TEM-1** è una beta-lattamasi globulare con [due domini strutturali](https://pubmed.ncbi.nlm.nih.gov/1544485/). Può inattivare l’ampicillina e proteggere *E. coli*. In questo saggio una fitness maggiore corrisponde a una migliore prestazione del batterio sotto antibiotico. Una protezione compromessa può ridurne la crescita. La crescita dipende da più fattori, tra cui catalisi, stabilità e quantità di enzima. Da sola non identifica il meccanismo, la patogenicità o la capacità dell’antibiotico di uccidere. Il nostro obiettivo è prevedere gli effetti delle sostituzioni in entrambe le direzioni.
 
-## 2. Dataset e struttura
+**p53**, codificata dal gene **TP53**, partecipa al controllo della proliferazione cellulare. I tre saggi [Giacomelli](https://pmc.ncbi.nlm.nih.gov/articles/PMC6168352/) coprono l’intera sequenza (1–393, R72) e differiscono per trattamento o presenza della p53 endogena (*WT* e *Null* descrivono il contesto cellulare). [Kotler](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA473655) campiona solo siti del dominio di legame al DNA (**DBD**), con un riferimento diverso (P72). I punteggi descrivono il comportamento nel rispettivo esperimento e non classificano la patogenicità clinica delle varianti.
 
-Il **deep mutational scanning (DMS)** misura molte varianti in parallelo: la selezione modifica la loro rappresentazione nella popolazione e il sequenziamento ne fornisce i conteggi. Noi utilizziamo dati già pubblicati, raccolti e standardizzati da [ProteinGym](https://github.com/OATML-Markslab/ProteinGym#overview).
+## 2. Dati e struttura
 
-Il saggio `BLAT_ECOLX_Stiffler_2015` contiene **4.996 sostituzioni singole**, nelle **263 posizioni 24–286** di un riferimento di **286 residui**, alla condizione selezionata di **2.500 µg/mL di ampicillina**. Manca `H24A` rispetto alle 4.997 sostituzioni possibili nella regione: non imputiamo un valore. Le coordinate partono da 1 nella sequenza ProteinGym, senza offset aggiuntivi.
+Il *deep mutational scanning* (DMS) misura tante varianti in parallelo. I cambiamenti nei conteggi delle varianti durante la selezione forniscono una misura del loro effetto. Usiamo lo [ZIP pubblicato](data/raw/proteingym_substitutions.zip) con sostituzione (`mutant`), sequenza modificata (`mutated_sequence`), misura continua (`DMS_score`) e classe derivata (`DMS_score_bin`). La regressione usa il punteggio continuo.
 
-| Colonna | Contenuto |
-| --- | --- |
-| `mutant` | Identità della sostituzione, per esempio `H24V` |
-| `mutated_sequence` | Sequenza completa della variante |
-| `DMS_score` | Target sperimentale continuo |
-| `DMS_score_bin` | Classe derivata applicando una soglia al target |
+| Saggio | Taxon | Fenotipo | Regione mutata | Varianti | Siti osservati | Lunghezza WT | MSA $N_{\text{eff}}/L$ | Soglia binaria |
+|---|---|---|---|---:|---:|---:|---:|---|
+| TEM-1 Stiffler | Prokaryote | OrganismalFitness | 24–286 | 4.996 | 263 | 286 | 178,0 (High) | Mediana −1,1595 |
+| p53 WT Nutlin | Human | OrganismalFitness | 1–393 | 7.467 | 393 | 393 | 0,39 (Low) | Manuale −1 |
+| p53 Null Nutlin | Human | OrganismalFitness | 1–393 | 7.467 | 393 | 393 | 0,39 (Low) | Mediana 0,0444 |
+| p53 Null Etoposide | Human | OrganismalFitness | 1–393 | 7.467 | 393 | 393 | 0,39 (Low) | Manuale −0,5 |
+| p53 Kotler | Human | OrganismalFitness | 102–292 | 1.048 | 190 | 393 | 0,37 (Low) | Manuale 1 |
 
-[Stiffler et al., equazione 1](https://ranganathanlab.org/wp-content/uploads/2018/03/Stiffler_Ranganathan.pdf) definiscono il punteggio tramite l’arricchimento sotto selezione rispetto alla condizione senza antibiotico, normalizzato al WT:
+Il *taxon* indica l’origine biologica e il fenotipo la proprietà misurata. La colonna `MSA_Neff_L` del catalogo riassume la profondità dell’allineamento multiplo di sequenze (MSA), tenendo conto della ridondanza. Non misura direttamente la conservazione né il numero di omologhi visti nel pretraining.
 
-```text
-DMS_score = log10(arricchimento della variante / arricchimento del WT)
-```
+Per [Stiffler et al.](https://ranganathanlab.org/wp-content/uploads/2018/03/Stiffler_Ranganathan.pdf) la condizione è 2.500 µg/mL di ampicillina. I siti vanno da 24 a 286 e manca `H24A`. Lo score è il logaritmo in base 10 del rapporto fra arricchimento della variante e del WT. Vicino a zero significa prestazione simile al WT, negativo inferiore, positivo superiore. Zero non significa assenza di crescita. Il punteggio non è una percentuale di sopravvivenza.
 
-**Vicino a zero significa prestazione simile al WT; negativo inferiore; positivo superiore.** Zero non significa assenza di crescita e lo score non è una percentuale di sopravvivenza. Un piccolo valore positivo non dimostra da solo un vantaggio significativo. ProteinGym orienta i punteggi verso fitness crescente, ma lo zero non ha lo stesso significato in tutti i saggi.
+Per p53 lo zero non ha un significato universale. La classe 0 non implica automaticamente perdita di funzione. Il [sottoinsieme dei metadati](data/processed/tp53/reference.csv) conserva soglie e direzione originaria dei [saggi ProteinGym](https://github.com/OATML-Markslab/ProteinGym/blob/62eab5b3c83a3727b5b57bfbe377b24ef7545ccc/reference_files/DMS_substitutions.csv). Il target distribuito è già orientato.
 
-Qui `DMS_score_bin` usa la **mediana −1,159498916**, non zero né una soglia clinica di resistenza. Il benchmark usa il target continuo.
+Il [catalogo dei saggi](src/bioscience_plm/studies.py) associa ogni esperimento ai suoi file. I percorsi storici di TEM-1 restano validi.
 
-```text
-configs/                 checkpoint, revisioni e mappa degli artefatti storici
-src/tem1/                zero-shot, embeddings.py, supervised.py, krr.py e utilità
-notebooks/               tem1_exploration.ipynb, tem1_supervised_exploration.ipynb
-data/raw/                FASTA, ZIP ProteinGym; tem1/ per la cache estratta
-data/processed/          stiffler_single_folds.csv
-features/esm2_150m/      WT e feature delle varianti
-results/zero_shot/       esm2/ e esmc/
-results/supervised/      baseline/, global_extension/ e krr_rbf/
-tests/                   verifiche automatiche
-```
-
-I cinque fold fissati nel [CSV](data/processed/stiffler_single_folds.csv) contengono **53, 53, 53, 52, 52 posizioni**: ogni posizione appartiene a un solo fold. Il codice controlla identità delle varianti, target, sequenze e assegnazioni; dati mancanti o incoerenti producono un errore, senza esclusioni silenziose.
+| Percorso | Contenuto |
+|---|---|
+| [src/bioscience_plm](src/bioscience_plm/) | Moduli Python comuni e verifica dei risultati |
+| [configs](configs/) | Checkpoint, revisioni e [percorsi storici](configs/artifact-paths.json) |
+| [data/processed](data/processed/) | Fold fissi di TEM-1 e [p53](data/processed/tp53/) |
+| [features](features/) | Embedding del WT e delle varianti |
+| [results](results/) | [Zero-shot TEM-1](results/zero_shot/), [supervised TEM-1](results/supervised/), [zero-shot p53](results/tp53/zero_shot/) e [supervised p53](results/tp53/supervised/) |
+| [notebooks](notebooks/) | Esplorazione, presentazione e replica Colab |
 
 ## 3. Zero-shot
 
-Un **protein language model (pLM)** apprende regolarità delle sequenze proteiche. L’ipotesi è: **le sostituzioni meno compatibili con quelle regolarità tendono anche a compromettere maggiormente la prestazione misurata?**
-
-Con *masked marginals* nascondiamo un solo sito del WT e confrontiamo nello stesso contesto le probabilità del residuo alternativo e dell’originale:
+Un *protein language model* (pLM) impara regolarità dalle sequenze. Verifichiamo se le sostituzioni meno compatibili con queste regolarità tendano ad avere punteggi sperimentali inferiori. Con *masked marginals* si nasconde il sito nel WT e si confrontano le probabilità dei due residui nello stesso contesto.
 
 ```text
 score = ln P(alternativa | WT mascherato) − ln P(originale | WT mascherato)
 ```
 
-Positivo significa che il modello preferisce l’alternativa; negativo che preferisce il WT. **Uno score negativo non dimostra automaticamente perdita di funzione**: questo score probabilistico e il `DMS_score` sperimentale hanno scale e zeri diversi. Il modello non riceve la concentrazione dell’antibiotico. *Zero-shot* significa nessun training sulle etichette DMS del saggio; proteina o omologhi potrebbero essere stati presenti nel pretraining.
+Un valore positivo indica preferenza per l’alternativa. Un valore negativo indica preferenza per l’originale, senza dimostrare perdita di funzione. *Zero-shot* esclude l’addestramento sulle etichette del saggio. Nel pretraining potrebbero esserci la proteina o suoi omologhi. Il modello non riceve le condizioni sperimentali.
 
-La **correlazione di Spearman (ρ)** misura l’accordo fra graduatorie: +1 indica ordine concorde, −1 opposto, circa zero scarso accordo monotono. **0,73 non significa 73% di predizioni corrette** e non misura la calibrazione dei valori assoluti.
+La correlazione **Spearman ρ** misura l’accordo fra graduatorie. Una correlazione di 0,73 non equivale al 73% di predizioni corrette. La tabella riporta ρ sul saggio completo, con [ESM-2](configs/esm2-scale.json) ed [ESM-C](configs/esmc-scale.json) su RTX 3090 in FP32 con TF32 disabilitato.
 
-Run completi su RTX 3090, stesse 4.996 varianti, FP32 e TF32 disabilitato:
+| Saggio | ESM-2 35M | ESM-2 150M | ESM-2 650M | ESM-C 600M | ESM-C − 650M [IC 95%] |
+|---|---:|---:|---:|---:|---:|
+| TEM-1 | 0,5567 | 0,6605 | 0,7315 | 0,7364 | +0,0049 [−0,0138, +0,0261] |
+| WT Nutlin | −0,1744 | 0,3621 | 0,4002 | 0,4782 | +0,0781 [+0,0452, +0,1103] |
+| Null Nutlin | −0,1449 | 0,2897 | 0,4043 | 0,4395 | +0,0352 [+0,0062, +0,0643] |
+| Null Etoposide | −0,1461 | 0,3143 | 0,4323 | 0,4607 | +0,0283 [+0,0002, +0,0546] |
+| Kotler | 0,1082 | 0,6284 | 0,6781 | 0,6951 | +0,0169 [−0,0294, +0,0594] |
 
-| Modello | Spearman | Intervallo bootstrap 95% |
-| --- | ---: | --- |
-| ESM-2 35M, baseline | 0,556712 | [0,502; 0,609] |
-| ESM-2 150M | 0,660518 | [0,613; 0,703] |
-| ESM-2 650M | 0,731491 | [0,683; 0,771] |
-| ESM-C 600M | 0,736425 | [0,695; 0,770] |
+ESM-C supera ESM-2 650M nei quattro saggi p53. Il vantaggio è più evidente su WT Nutlin. Il limite inferiore dell’intervallo è vicino a zero per Null Etoposide e l’intervallo comprende lo zero per Kotler e [TEM-1](results/zero_shot/esmc/comparison.json).
 
-M indica milioni nominali di parametri. La GPU accelera il calcolo; le differenze di correlazione riguardano i modelli, e una maggiore dimensione non garantisce risultati migliori.
+I [grafici](results/zero_shot/esm2/650m/correlation.png) mostrano punteggi e ranghi. Il [profilo](results/zero_shot/esm2/650m/position_profile.png) riporta le medie per sito. La GPU accelera il calcolo. Una dimensione maggiore non garantisce prestazioni migliori.
 
-Il **bootstrap appaiato per posizione** usa 2.000 ripetizioni, seed 0: ogni volta estrae 263 posizioni con ripetizione, includendo tutte le sostituzioni di ciascun sito. Tutti i modelli ricevono la stessa estrazione. Non si rifanno training o predizioni: cambiano composizione e peso dei siti. Ripetere la posizione 102 ripete l’intero blocco di varianti. I percentili 2,5 e 97,5 delimitano l’intervallo; questa variabilità interna al saggio non rappresenta l’errore di ogni variante o le repliche di laboratorio.
+Su TEM-1 i [valori esterni ProteinGym](https://github.com/OATML-Markslab/ProteinGym/blob/144fe22b07dfaeec2b366f2346203a9838a55b4c/benchmarks/DMS_zero_shot/substitutions/Spearman/DMS_substitutions_Spearman_DMS_level.csv) sono 0,735 per ESM-C e 0,731 per ESM-2 650M. Per ESM-2 3B e 15B riportiamo solo i valori esterni 0,589 e 0,430.
 
-**ESM-C − ESM-2 650M = +0,004934**, intervallo **[−0,013804; +0,026102]**: non emerge un vantaggio statisticamente chiaro. ESM-C usa il checkpoint ufficiale `esmc_600m_2024_12_v0.pth`, revisione e SHA-256 verificati nella [configurazione](configs/esmc-600m.json). L’indirizzo EvolutionaryScale reindirizza a Biohub; i pesi coincidono con l’upload originale richiamato dal loader ProteinGym. Il nostro forward diretto FP32 evita l’autocast BF16 usato dal percorso ProteinGym.
+## 4. Embedding
 
-**Riferimenti esterni ProteinGym:** il [CSV ufficiale versionato](https://github.com/OATML-Markslab/ProteinGym/blob/144fe22b07dfaeec2b366f2346203a9838a55b4c/benchmarks/DMS_zero_shot/substitutions/Spearman/DMS_substitutions_Spearman_DMS_level.csv) riporta 0,735 per ESM-C 600M, 0,731 per ESM-2 650M, 0,589 per 3B e 0,430 per 15B. Gli ultimi due sono riferimenti esterni; non fanno parte dei nostri run completati. Lo 0,735 esterno non è una replica numerica del nostro protocollo FP32.
+Un embedding è un vettore numerico. Il modulo [embeddings.py](src/bioscience_plm/embeddings.py) usa ESM-2 150M congelato e rappresenta ogni sequenza mutata. L’estrazione può usare la GPU. I vettori sono conservati in FP16. Le medie escludono i token speciali.
 
-Dopo l’[installazione](#6-installazione-riproducibilità-e-limiti), dalla radice:
+- **Sito** è il vettore del residuo mutato, con 640 componenti e informazioni di contesto.
+- **Finestra** è la media entro ±5, ±10 o ±20 residui, limitata ai bordi della sequenza.
+- **Globale** è la media di tutti i residui della sequenza mutata.
+- **Delta** è la differenza tra il vettore del sito mutato e quello del WT nello stesso sito. La concatenazione sito + delta ha 1.280 componenti. Con la media globale diventano 1.920.
 
-```bash
-# Riusa la cache estratta; se assente scarica i dati ufficiali.
-tem1 download
-tem1 inspect
-python -m tem1.benchmark --output results/zero_shot/esm2_repeat
-python -m tem1.compare results/zero_shot/esm2_repeat/35m \
-  results/zero_shot/esm2_repeat/150m results/zero_shot/esm2_repeat/650m \
-  --replicates 2000 --seed 0 --output results/zero_shot/esm2_repeat/comparison.json
-```
+Il controllo *WT-marginals* usa il WT **senza mascheramento**. È distinto dal controllo mascherato. I tre Giacomelli condividono WT, varianti, fold, embedding e score zero-shot, ma hanno target e regressori distinti. Kotler usa un riferimento differente al residuo 72 e feature separate.
 
-Per uno smoke test aggiungere `--sizes 35m --limit-positions 4` e scegliere un altro output. ESM-C richiede il suo ambiente separato:
+## 5. Ridge e Kernel Ridge
 
-```bash
-.venv-esmc/bin/python -m tem1.benchmark --config configs/esmc-scale.json --sizes 600m \
-  --output results/zero_shot/esmc_repeat
-.venv-esmc/bin/python -m tem1.compare results/zero_shot/esm2/650m \
-  results/zero_shot/esmc_repeat/600m --replicates 2000 --seed 0 \
-  --output results/zero_shot/esmc_repeat/comparison.json
-```
+**Ridge** combina linearmente le feature. **Kernel Ridge (KRR)** con kernel RBF consente relazioni non lineari. Su p53 confrontiamo i due regressori per ciascuna delle sette rappresentazioni ESM-2 150M. Cambia il regressore, restano fissi i cinque fold per posizione.
 
-[Predizioni e grafici ESM-2](results/zero_shot/esm2/) e [ESM-C](results/zero_shot/esmc/) sono disponibili. Nei [grafici 650M](results/zero_shot/esm2/650m/correlation.png), lo scatter degli score mostra la tendenza crescente su scale differenti; il pannello dei ranghi confronta direttamente gli ordinamenti. Il [profilo per posizione](results/zero_shot/esm2/650m/position_profile.png) mostra medie delle sostituzioni misurate, utili per individuare sensibilità locali, senza spiegarne il meccanismo biologico.
+Ogni sito compare nel test una sola volta. Nel training esterno, `GroupKFold(4)` separa ancora per sito. In ogni split interno stimiamo `StandardScaler` sul solo training. Scegliamo i parametri con il minimo errore quadratico medio di validazione, dando pari peso ai quattro split. Ridge sceglie la regolarizzazione α. KRR sceglie anche γ, che controlla quanto rapidamente cala la somiglianza con la distanza (11 valori di α × 7 di γ). Ristimiamo il modello sul training esterno e raccogliamo una predizione fuori training (*out of fold*, OOF) per variante.
 
-## 4. Preparazione degli embedding
+![Spearman OOF delle sette rappresentazioni sui cinque saggi](results/ridge_comparison.png)
 
-Gli **embedding** sono rappresentazioni numeriche delle sequenze. `tem1.embeddings` applica ESM-2 150M congelato a ogni sequenza mutata; questa fase può usare la GPU. Il WT e le feature salvate in [features/esm2_150m](features/esm2_150m/) preparano il successivo training sulla CPU.
+Il [CSV](results/summary.csv) separa media e deviazione standard campionaria sui cinque fold dalla metrica aggregata su tutte le predizioni. Per le regressioni include RMSE e MAE, errori sulla scala del saggio. La [Kernel Ridge RBF su TEM-1](results/supervised/krr_rbf/metrics.json) raggiunge 0,7701 su sito + delta contro 0,7605 di Ridge.
 
-Ogni vettore base ha **640 componenti**:
+Con [Ridge](results/contrasts.csv), la finestra ±20 rispetto al solo sito guadagna 0,0403 in Spearman OOF su Null Etoposide e perde 0,1016 su TEM-1 e 0,0304 su Kotler. Per Kotler l’intervallo comprende lo zero. Nei tre Giacomelli aggiungere la media globale a sito + delta migliora Spearman in cinque fold su cinque.
 
-- `emb_mut_pos`: residuo mutato;
-- `mean_local_5`, `mean_local_10`, `mean_local_20`: medie entro ±5/10/20 residui, limitate ai bordi;
-- `mean_pooled`: media di tutti i residui della sequenza mutata.
+![Spearman OOF di Ridge e Kernel Ridge nelle 28 coppie saggio e rappresentazione di p53](results/tp53/krr_comparison.png)
 
-Le medie escludono i token speciali. L’inferenza usa FP32; gli artefatti sono memorizzati FP16. La colonna **`zeroshot` usa il WT senza masking**, con un solo forward: è il metodo **WT-marginals**, distinto dalla baseline masked-marginals. Per associare feature e target si usa sempre `mutant`, non l’ordine implicito delle righe.
+**KRR supera Ridge in 25 confronti su 28.** In 19 l’intero intervallo al 95% della differenza è positivo. I tre cali riguardano le finestre di Kotler, dove γ raggiunge il minimo della griglia in 5 fold su 15. La media globale da sola guadagna di più passando a KRR in tutti e quattro i saggi, ma resta sotto le migliori rappresentazioni.
 
-```bash
-# Verifica gli artefatti disponibili, senza ricalcolare gli embedding.
-python -m tem1.embeddings --validate-only --local-files-only
-# Nuova estrazione; togliere --local-files-only se il checkpoint manca in cache.
-python -m tem1.embeddings --device cuda --batch-size 32 --local-files-only \
-  --wt-out features/esm2_150m/repeat/esm_wt.npz \
-  --variants-out features/esm2_150m/repeat/esm_variant_features.parquet
-```
+Tra i regressori, KRR con sito + delta + globale raggiunge il massimo su WT Nutlin (0,8327), Null Nutlin (0,6517) e Kotler (0,6755). Su Null Etoposide la finestra ±20 precede di poco la combinazione completa (0,6452 contro 0,6434). Su Kotler il valore più alto fra tutti i metodi è di ESM-C zero-shot (0,6951).
 
-Il checkpoint è fissato alla revisione `a695f6045e2e32885fa60af20c13cb35398ce30c`. Il manifest `.parquet.run.json` consente la ripresa solo con provenienza compatibile. Gli artefatti originali non registrano la revisione: restano validabili, ma non vengono mescolati automaticamente a nuove estrazioni. Un solo vettore globale WT identico per tutte le varianti non basterebbe a distinguerle.
+**Come leggere gli intervalli.** Per zero-shot e regressori usiamo un bootstrap appaiato per posizione con 2.000 ripetizioni e seed 0. Estraiamo con ripetizione tanti siti quanti ne ha il saggio. Ogni sito porta tutte le sue sostituzioni per entrambi i metodi. Le predizioni restano fisse. I percentili 2,5 e 97,5 delle differenze descrivono la sensibilità alla composizione dei siti. Gli intervalli sono esplorativi, senza correzione per confronti multipli. Non misurano la variabilità del training o delle repliche di laboratorio.
 
-[tem1_exploration.ipynb](notebooks/tem1_exploration.ipynb) conserva l’esplorazione iniziale di dati, WT e fold; non sostituisce l’estrazione modulare.
+I saggi di p53 non sono proteine indipendenti. La valutazione su siti esclusi dal training non misura il trasferimento di un regressore a proteine nuove. Una finestra lungo la sequenza non identifica i vicini tridimensionali. Questi confronti non isolano l’effetto della struttura o della storia evolutiva.
 
-## 5. Supervised con Ridge
+### Analisi regionale di p53
 
-`tem1.supervised` usa **StandardScaler + Ridge** sugli embedding congelati, convertiti in float64. I cinque fold esterni per posizione sono fissati: una posizione di test non compare nel relativo training. All’interno del solo training esterno, **GroupKFold(4)** sceglie alpha minimizzando l’**MSE medio** sulla griglia `10**arange(-2, 6, 0.5)`. Lo scaler viene stimato in ogni training interno; il modello scelto viene rifittato sul training esterno. Solver Cholesky, CPU, 2 thread.
+**Il vantaggio della finestra cambia dentro e fuori dal DBD?** Nei Giacomelli separiamo le predizioni OOF di Ridge in base alla posizione mutata. Ricalcoliamo i ranghi in ciascuna regione e definiamo **Δρ = ρ(finestra ±20) − ρ(sito)**. Un contrasto positivo indica un vantaggio maggiore fuori dal DBD.
 
-Ogni variante riceve esattamente una predizione **fuori training (OOF)**. I due zero-shot ESM-2 150M vengono riutilizzati sulle medesime varianti di test. Per confrontare tutti i metodi usiamo Spearman; RMSE e MAE riguardano solo i regressori, perché gli score zero-shot non sono calibrati alla scala della fitness.
+Manteniamo [95–292](https://www.nature.com/articles/s41392-025-02549-5) come nel notebook originario. Ripetiamo il calcolo con [102–292](https://pmc.ncbi.nlm.nih.gov/articles/PMC3499055/), altra definizione pubblicata. Cambiano gruppo sette siti. Kotler copre solo 190 siti tra 102 e 292 e manca il 103, quindi manca il gruppo esterno.
 
-| Metodo | Feature | Spearman: media ± DS fold | Spearman OOF | RMSE OOF | MAE OOF |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| WT-marginals | — | 0,6425 ± 0,0410 | 0,6410 | — | — |
-| Masked-marginals | — | 0,6634 ± 0,0289 | 0,6605 | — | — |
-| emb_mut_pos | 640 | 0,7161 ± 0,0254 | 0,7125 | 0,8182 | 0,6590 |
-| mean_local_5 | 640 | 0,6431 ± 0,0501 | 0,6363 | 0,8943 | 0,7261 |
-| mean_local_10 | 640 | 0,6383 ± 0,0708 | 0,6356 | 0,9020 | 0,7280 |
-| mean_local_20 | 640 | 0,6152 ± 0,0859 | 0,6109 | 0,9218 | 0,7508 |
-| mean_pooled | 640 | 0,6730 ± 0,0484 | 0,6753 | 0,8768 | 0,6988 |
-| emb_mut_pos + delta | 1280 | 0,7682 ± 0,0219 | 0,7605 | 0,7670 | 0,6129 |
-| emb_mut_pos + delta + mean_pooled | 1920 | 0,7647 ± 0,0256 | 0,7600 | 0,7682 | 0,6093 |
-| KRR RBF: emb_mut_pos + delta | 1280 | 0,7786 ± 0,0168 | 0,7701 | 0,7510 | 0,5924 |
+| Saggio | Δρ dentro 95–292 | Δρ fuori | Fuori − dentro [IC 95%] | Fuori − dentro con 102–292 [IC 95%] |
+|---|---:|---:|---:|---:|
+| WT Nutlin | +0,0046 | +0,0580 | +0,0534 [−0,0149, +0,1210] | +0,0476 [−0,0252, +0,1156] |
+| Null Nutlin | +0,0085 | +0,0555 | +0,0469 [−0,0280, +0,1187] | +0,0496 [−0,0257, +0,1240] |
+| Null Etoposide | −0,0119 | +0,1272 | **+0,1391 [+0,0446, +0,2248]** | **+0,1366 [+0,0495, +0,2281]** |
 
-`delta` è la differenza fra embedding mutato e WT allo stesso sito. Aggiungere la media globale ai 1.280 valori produce cambiamenti piccoli e misti: Spearman OOF **−0,000517**, RMSE **+0,001238**, MAE **−0,003614**. Non emerge un miglioramento complessivo con questo protocollo.
+Ricampioniamo i siti separatamente nelle due regioni e calcoliamo il contrasto in ogni ripetizione. Solo in **Null Etoposide** l’intervallo del contrasto esclude lo zero con entrambi i confini. È un’analisi esplorativa su [predizioni esistenti](results/tp53/regions.csv). Le finestre possono attraversare il confine e la parte esterna include anche il dominio strutturato di tetramerizzazione. Il risultato da solo non dimostra un effetto del disordine.
 
-`tem1.krr` estende lo stesso schema a cinque fold con **KernelRidge(kernel='rbf')**, centrando `DMS_score` sul solo training di ciascuno split e selezionando `alpha` e `gamma` (`gamma_multiplier / n_features`) via `GroupKFold(4)` interno (solver spettrale esatto `scipy.linalg.eigh`). Su `emb_mut_pos + delta`, nel confronto appaiato per posizione rispetto a Ridge (2.000 repliche bootstrap, seed 0), KRR RBF migliora tutte e tre le metriche: Spearman OOF **+0,0095** (IC 95% **[+0,0029; +0,0166]**), RMSE **−0,0159** (IC 95% **[−0,0249; −0,0074]**) e MAE **−0,0205** (IC 95% **[−0,0278; −0,0133]**).
+## 6. Uso e riproducibilità
 
-La **media ± DS** pesa ugualmente i cinque fold, con deviazione standard campionaria (`ddof=1`); **OOF** ricalcola la metrica sulle 4.996 predizioni aggregate, quindi può differire. La DS è descrittiva, non un intervallo di confidenza; i training esterni si sovrappongono. Il JSON contiene entrambi i riepiloghi anche per RMSE e MAE.
-
-```bash
-# Tutte le rappresentazioni, in una directory nuova.
-python -m tem1.supervised --threads 2 --output results/supervised/repeat
-# Solo il confronto 1.280 vs 1.920 feature.
-python -m tem1.supervised --threads 2 \
-  --representations emb_mut_pos_delta emb_mut_pos_delta_mean_pooled \
-  --output results/supervised/global_repeat
-# Estensione non lineare Kernel Ridge (RBF) su emb_mut_pos + delta.
-python -m tem1.krr --threads 2 --representations emb_mut_pos_delta \
-  --output results/supervised/krr_repeat
-```
-
-Ogni run conserva **un CSV OOF** identificato da `mutant` e **un JSON** con metriche per fold, alpha, MSE interni, configurazione e hash. Non duplica gli embedding. I risultati sono in [baseline](results/supervised/baseline/), [global_extension](results/supervised/global_extension/) e [krr_rbf](results/supervised/krr_rbf/). [tem1_supervised_exploration.ipynb](notebooks/tem1_supervised_exploration.ipynb) richiama il codice comune per esplorarli senza ripetere il training.
-
-## 6. Installazione, riproducibilità e limiti
-
-Tutti i comandi si eseguono dalla radice `Bioscience-PLM`. Python supportato: 3.10–3.13; ambiente consigliato 3.12. Creare il venv solo se assente:
+Dalla radice del progetto con Python 3.11–3.13, preferibilmente 3.12. Per una nuova installazione con CUDA 12.6 usare i comandi seguenti. Per sola CPU sostituire `cu126` con `cpu`. Se la venv esiste già, basta aggiornare il pacchetto in modalità modificabile.
 
 ```bash
 uv --no-config venv --python 3.12
-uv --no-config pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cu126 'torch==2.7.1'
-uv --no-config pip install --python .venv/bin/python -e . -c requirements-baseline.txt
 source .venv/bin/activate
+uv --no-config pip install --index-url https://download.pytorch.org/whl/cu126 'torch==2.7.1'
+uv --no-config pip install -e . -c requirements-baseline.txt
 export HF_HOME="$PWD/.cache/huggingface"
 export MPLCONFIGDIR="$PWD/.cache/matplotlib"
+```
+
+Il primo comando controlla checksum, allineamento, fold e metriche su CPU. I due successivi rigenerano i CSV in percorsi nuovi. L’[analisi regionale](src/bioscience_plm/tp53_regions.py) richiede solo i risultati Ridge e i relativi input archiviati, senza riaddestramento.
+
+```bash
+bioscience-plm report
+bioscience-plm report --output results/summary_repeat.csv --contrasts results/contrasts_repeat.csv \
+  --tp53-comparisons results/tp53_repeat.csv
+python -m bioscience_plm.tp53_regions --output results/tp53_regions_repeat.csv
 python -m unittest discover -s tests -v
 ```
 
-`--no-config` evita l’incompatibilità locale fra uv 0.9.28 e la configurazione di sistema. Su macchine senza GPU sostituire `cu126` con `cpu`; Ridge non richiede CUDA. Su Colab partire dai modelli piccoli e salvare gli output prima della scadenza della sessione. I tempi fra hardware diversi non sono confronti controllati.
-
-Per i notebook, scegliere il kernel della `.venv`; entrambi riconoscono la radice anche se avviati da `notebooks/`:
+`bioscience-plm` è il comando principale. `tem1` resta disponibile per gli script storici. Per consultare i notebook, scegliere il kernel della venv.
 
 ```bash
-uv --no-config pip install --python .venv/bin/python -e '.[notebooks]' -c requirements-baseline.txt biopython requests jupyter
-jupyter notebook notebooks/tem1_exploration.ipynb
-jupyter notebook notebooks/tem1_supervised_exploration.ipynb
+uv --no-config pip install -e '.[notebooks]' -c requirements-baseline.txt biopython requests jupyter
+jupyter notebook notebooks/tp53_exploration.ipynb
 ```
 
-ESM-C usa un ambiente separato per conservare le versioni compatibili del SDK e di Transformers:
+I notebook TEM-1 conservano [esplorazione](notebooks/tem1_exploration.ipynb) e [confronto supervisionato](notebooks/tem1_supervised_exploration.ipynb). Il [notebook Colab p53](notebooks/colab_run_dms.ipynb) legge gli output per impostazione predefinita. Con `REPLAY = True` ripete la [replica ESM-2 e Ridge](results/tp53/provenance.json) in un’area temporanea. `RUN_ESMC` e `RUN_KRR` abilitano i due confronti aggiuntivi.
+
+Il notebook ricalcola KRR su CPU per ciascun saggio. Nel [run locale Giacomelli](results/tp53/supervised/wt_nutlin/krr_rbf/metrics.json) abbiamo condiviso le decomposizioni delle matrici tra i tre saggi, in FP64 su CPU e RTX 3090. Scelta dei parametri e stima finale restano separate per saggio. [Kotler](results/tp53/supervised/kotler_2018/krr_rbf/metrics.json) usa solo la CPU per KRR.
+
+Per ESM-C usare un ambiente separato con i [vincoli SDK](requirements-esmc.txt). Il notebook cerca `.venv-esmc/bin/python` oppure il percorso specificato in `ESMC_PYTHON`.
 
 ```bash
 uv --no-config venv --python 3.12 .venv-esmc
 uv --no-config pip install --python .venv-esmc/bin/python --index-url https://download.pytorch.org/whl/cu126 'torch==2.7.1' 'torchvision==0.22.1'
 uv --no-config pip install --python .venv-esmc/bin/python -e '.[esmc]' -c requirements-esmc.txt
+.venv-esmc/bin/python -m unittest discover -s tests -p test_esmc.py -v
 ```
-
-Le configurazioni fissano checkpoint e revisioni; i vincoli diretti non sono un lockfile completo. Nei risultati sono conservati versioni effettive, configurazioni, checksum e hash delle fonti. **I JSON storici mantengono percorsi e contenuti originali**: [artifact-paths.json](configs/artifact-paths.json) ne mappa la posizione attuale, anche nei notebook. Il commit `835fc26` conserva la struttura precedente alla riorganizzazione. I vecchi run locali sono conservati; cache, ambienti e nuove repliche restano esclusi da Git. I risultati ufficiali, i fold e le feature di riferimento sono versionati. Usare sempre output nuovi per le repliche; uno smoke test non è il benchmark completo.
-
-Gli artefatti versionati sono verificati byte per byte tramite SHA-256: `.gitattributes` disattiva la conversione dei fine riga (`-text`) per `results/`, `features/` e `data/`. Nei clone Windows creati prima di questa regola basta rigenerare una volta la copia di lavoro: eliminare i file interessati e lanciare `git checkout -- results features data`.
-
-Le conclusioni riguardano **una proteina e una condizione**. Selezionare la rappresentazione migliore sui risultati dei fold rende il confronto esplorativo, non un nuovo test indipendente. La separazione per posizione riguarda le etichette supervisionate: il pLM usa l’intera sequenza come contesto. Generalizzare ad altre proteine richiede altri saggi e controllo dell’omologia.

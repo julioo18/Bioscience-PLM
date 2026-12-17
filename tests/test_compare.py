@@ -3,8 +3,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from tem1.compare import compare
-from tem1.evaluation import evaluate
+from bioscience_plm.compare import compare
+from bioscience_plm.evaluation import evaluate
 
 
 class CompareTests(unittest.TestCase):

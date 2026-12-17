@@ -1,3 +1,4 @@
-"""A single-assay, zero-shot protein mutation-effect baseline."""
+"""Compatibility for historical imports and python -m tem1.<module>."""
+from bioscience_plm import __path__, __version__
 
-__version__ = "0.1.0"
+__all__ = ["__version__"]

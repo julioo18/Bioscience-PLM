@@ -1,0 +1,12 @@
+{
+  "checkpoint": "facebook/esm2_t30_150M_UR50D",
+  "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+  "folds_sha256": "6c058444cc8f9229c6860f5bd77d28c4a40f1e04baa90945e86d0e0b67eef77b",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "raw_member": "DMS_ProteinGym_substitutions/P53_HUMAN_Kotler_2018.csv",
+  "source_sha256": "bd3f2767b5ad799e65bb7439951d84c74baa0a0c851653cf90ebe16674061a7a",
+  "wt_out": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/features/tp53_kotler_p72_esm2_150m/esm_wt.npz",
+  "precision": "float32",
+  "tf32": false,
+  "torch": "2.7.1+cu126"
+}

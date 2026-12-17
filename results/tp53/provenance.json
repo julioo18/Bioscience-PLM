@@ -1,0 +1,99 @@
+{
+  "source_commit": "8da0fa1d429e802e7838453de50698eee37d94d5",
+  "notebook": "notebooks/colab_run_dms.ipynb",
+  "notebook_sha256": "81a20351b2cd9584d9094cc7d6d646f4838916c767161f6a41d00bd3e0d51db8",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "protein_gym_reference": "https://raw.githubusercontent.com/OATML-Markslab/ProteinGym/62eab5b3c83a3727b5b57bfbe377b24ef7545ccc/reference_files/DMS_substitutions.csv",
+  "reference_sha256": "a8f498011532a74aa9fe556a50555a75e928c5837d19c06a87592ae04049b308",
+  "reference_subset_sha256": "3450ba075ed948705ee0fed7ccabd87d401c23d7fb399057095614a49c467588",
+  "colab_device": "Tesla T4",
+  "colab_display_decimals": 4,
+  "colab_displayed": {
+    "kotler_2018": {
+      "masked_35m": 0.1082,
+      "masked_150m": 0.6284,
+      "masked_650m": 0.6781,
+      "wt_150m": 0.6172,
+      "masked_control_150m": 0.6284,
+      "best_ridge_method": "ridge_emb_mut_pos_delta_mean_pooled",
+      "best_ridge_oof": 0.6662
+    },
+    "null_etoposide": {
+      "masked_35m": -0.1461,
+      "masked_150m": 0.3143,
+      "masked_650m": 0.4323,
+      "wt_150m": 0.3061,
+      "masked_control_150m": 0.3143,
+      "best_ridge_method": "ridge_mean_local_20",
+      "best_ridge_oof": 0.6284
+    },
+    "null_nutlin": {
+      "masked_35m": -0.1449,
+      "masked_150m": 0.2897,
+      "masked_650m": 0.4043,
+      "wt_150m": 0.2857,
+      "masked_control_150m": 0.2897,
+      "best_ridge_method": "ridge_emb_mut_pos_delta_mean_pooled",
+      "best_ridge_oof": 0.6415
+    },
+    "wt_nutlin": {
+      "masked_35m": -0.1744,
+      "masked_150m": 0.3621,
+      "masked_650m": 0.4002,
+      "wt_150m": 0.3442,
+      "masked_control_150m": 0.3621,
+      "best_ridge_method": "ridge_emb_mut_pos_delta_mean_pooled",
+      "best_ridge_oof": 0.828
+    }
+  },
+  "replication_device": "NVIDIA GeForce RTX 3090",
+  "supervised_device": "cpu",
+  "scope": "Replay of the four archived p53 assays. ESM-C and KRR were disabled in the original notebook.",
+  "metadata_normalization": "Supervised source paths relative to source_commit. Embedding revision from feature manifest. Duplicate environment lines removed. Predictions and reported metrics unmodified.",
+  "runs": {
+    "wt_nutlin": {
+      "assay_id": "P53_HUMAN_Giacomelli_2018_WT_Nutlin",
+      "summary_matches_colab": true,
+      "metrics_sha256": "122d55d1c65148c5ad22fdea02b41ee01c451629655ab451e527d30e52b53444",
+      "fold_metadata_sha256": "6aa8aefa6b8e44b60c637d7a1ba8d769018e33be3a66033a23585c03233f8e0f",
+      "zero_shot_predictions_sha256": {
+        "35m": "6e821f3a0ff9029278ce6cff4562982d36ce6071fba5959a05f3104e67a07c6b",
+        "150m": "b21a8f01db08e35c82a14a6d01e3fb0e392d9cb045234478d1129090d6bf4680",
+        "650m": "42a1239c8b8bf38698e0bc9d88335a670a5069fa78531ae0717153885232f4c6"
+      }
+    },
+    "null_nutlin": {
+      "assay_id": "P53_HUMAN_Giacomelli_2018_Null_Nutlin",
+      "summary_matches_colab": true,
+      "metrics_sha256": "ba43ea9923cad4432cdb3d332c38d9a6a89c53a49a419143d3133b35dd9d53b4",
+      "fold_metadata_sha256": "307d05fc317135a796408611f764aa1329095a2896c9d33e5bef0b409b572eab",
+      "zero_shot_predictions_sha256": {
+        "35m": "9cbd6d310dd98c371dcf16ad80411e38c02d4c2d4cbf081ff0a943d96af073b5",
+        "150m": "0767e6b938a7957fa3508b1c8b70decef8e43bad53e0430ae5dcd10c9515d772",
+        "650m": "bb1e3265c170b3566eceeca06a00dc5ee340b61e3153c411b5a788f963d71bfd"
+      }
+    },
+    "null_etoposide": {
+      "assay_id": "P53_HUMAN_Giacomelli_2018_Null_Etoposide",
+      "summary_matches_colab": true,
+      "metrics_sha256": "1052e2439a4bb3404c86eb858b88df375b8048ff5ae6b16e828433b4845c60bc",
+      "fold_metadata_sha256": "e13b30eb3f4361142a41f69a159837d17bc0a9c77b510151d39cab0cf9bb795f",
+      "zero_shot_predictions_sha256": {
+        "35m": "1bbc0bee18e8b8100f3af330d793ebdeb43e8253c7187bde3c8abba0ada0d80d",
+        "150m": "28adf3525fa838428ce274be5e59b17b95bfffc54ac239c09909c72af17e2d31",
+        "650m": "bed010b6097a8e952bb58ea13ecd21e07c9d484eef61d218fee766638a62546d"
+      }
+    },
+    "kotler_2018": {
+      "assay_id": "P53_HUMAN_Kotler_2018",
+      "summary_matches_colab": true,
+      "metrics_sha256": "bb6e0eefcb13c518cdce3d51c1d2070f9486cbc87cfe80b97667d3b2616f3a95",
+      "fold_metadata_sha256": "fadd67877879ee8a61d9b72b3e5e9f6335a1be9a08bcce90a7e5a2c37bfefd17",
+      "zero_shot_predictions_sha256": {
+        "35m": "ee213ba64895c3f2ccc10ea080e66830df53c4731504f9a17253aa1f51388b9a",
+        "150m": "1c5c2a7ded5083bff49e3416c58070260df44152170aa7e611b4e8b48d770172",
+        "650m": "e3fe9373c9473b5ac076c9a5267f952d11a7c2a123778f2522795bfd9b579c24"
+      }
+    }
+  }
+}

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from tem1.data import AMINO_ACIDS, parse_mutation
+from bioscience_plm.data import AMINO_ACIDS, parse_mutation
 
 HAS_STACK = all(importlib.util.find_spec(p) is not None for p in ("torch", "transformers"))
 
@@ -39,7 +39,7 @@ class ScoringTests(unittest.TestCase):
         self.variants = [parse_mutation(s, self.sequence) for s in ("D3A", "A1D", "C2D", "A1C")]
 
     def test_batched_scores_match_independent_single_site_oracle(self):
-        from tem1.scoring import score_variants
+        from bioscience_plm.scoring import score_variants
         torch = self.torch
         expected = []
         with torch.inference_mode():
@@ -59,7 +59,7 @@ class ScoringTests(unittest.TestCase):
                 self.assertIsNone(metrics["cuda_peak_allocated_mib"])
 
     def test_exact_masking_reuse_and_sign(self):
-        from tem1.scoring import score_variants
+        from bioscience_plm.scoring import score_variants
         torch, tokenizer = self.torch, self.tokenizer
         original = tokenizer(self.sequence, return_tensors="pt")["input_ids"]
 
@@ -91,7 +91,32 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(model.seen, [1, 2, 3])
 
     def test_truncation_forbidden(self):
-        from tem1.scoring import score_variants
+        from bioscience_plm.scoring import score_variants
         self.model.config.max_position_embeddings = 4
         with self.assertRaisesRegex(ValueError, "context limit"):
             score_variants(self.model, self.tokenizer, self.sequence, self.variants)
+
+    def test_centered_window_scoring_matches_windowed_oracle(self):
+        from bioscience_plm.scoring import score_variants
+        torch = self.torch
+        long_seq = "ACDEFGHIKLMN"  # length 12
+        self.model.config.max_position_embeddings = 10  # 8 residues + 2 special tokens
+        variants = [parse_mutation(s, long_seq) for s in ("G6A", "H7A", "K9A")]
+        with self.assertRaisesRegex(ValueError, "context limit"):
+            score_variants(self.model, self.tokenizer, long_seq, variants, 2, 0, False, window_policy="forbid")
+
+        scores, perf = score_variants(
+            self.model, self.tokenizer, long_seq, variants, 2, 0, False, window_policy="centered_1022",
+        )
+        win = perf["sequence_window"]
+        self.assertTrue(win["windowed"])
+        self.assertEqual((win["start"], win["end"], win["length"]), (4, 11, 8))
+
+        # Oracle on the exact sliced window sequence[3:11] with shifted 1-based positions.
+        sub_seq = long_seq[win["start"] - 1 : win["end"]]
+        local_variants = [
+            parse_mutation(f"{v.wild_type}{v.position - win['start'] + 1}{v.alternate}", sub_seq)
+            for v in variants
+        ]
+        oracle_scores, _ = score_variants(self.model, self.tokenizer, sub_seq, local_variants, 2, 0, False)
+        torch.testing.assert_close(torch.tensor(scores), torch.tensor(oracle_scores), atol=1e-6, rtol=0)

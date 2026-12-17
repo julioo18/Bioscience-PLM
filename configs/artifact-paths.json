@@ -3,7 +3,8 @@
   "scientific_commit": "835fc26",
   "recorded_root": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM",
   "paths": {
-    "compute_esm_features.py": "src/tem1/embeddings.py",
+    "src/tem1": "src/bioscience_plm",
+    "compute_esm_features.py": "src/bioscience_plm/embeddings.py",
     "tem1_exploration.ipynb": "notebooks/tem1_exploration.ipynb",
     "tem1_supervised_exploration.ipynb": "notebooks/tem1_supervised_exploration.ipynb",
     "TEM1.fasta": "data/raw/TEM1.fasta",

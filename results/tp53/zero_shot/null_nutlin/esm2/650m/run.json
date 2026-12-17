@@ -1,0 +1,34 @@
+{
+  "status": "complete",
+  "finished_at_utc": "2026-12-15T11:36:30.257089+00:00",
+  "model": {
+    "model_id": "facebook/esm2_t33_650M_UR50D",
+    "requested_revision": "08e4846e537177426273712802403f7ba8261b6c",
+    "resolved_revision": "08e4846e537177426273712802403f7ba8261b6c",
+    "parameter_count": 651043254,
+    "model_load_seconds_including_download": 2.685903614000381,
+    "precision": "float32",
+    "scoring_method": "masked_marginals"
+  },
+  "performance": {
+    "device": "cuda:0",
+    "device_name": "NVIDIA GeForce RTX 3090",
+    "batch_size_positions": 4,
+    "n_masked_positions": 393,
+    "n_forward_batches": 99,
+    "warmup_batches": 1,
+    "warmup_seconds": 0.3006944509997993,
+    "inference_seconds": 16.46889224500046,
+    "positions_per_second": 23.86317149651063,
+    "timing_scope": "masked batch construction, forward passes, log_softmax, CPU transfers and progress; excludes load, warmup, evaluation",
+    "cuda_peak_allocated_mib": 2718.39990234375,
+    "cuda_peak_reserved_mib": 2856.0,
+    "cuda_memory_scope": "PyTorch allocator peaks during scoring, including resident model; not total device usage"
+  },
+  "reused_from": {
+    "source_dir": "results/tp53/zero_shot/wt_nutlin/esm2/650m",
+    "source_assay_id": "P53_HUMAN_Giacomelli_2018_WT_Nutlin",
+    "source_predictions_sha256": "42a1239c8b8bf38698e0bc9d88335a670a5069fa78531ae0717153885232f4c6"
+  },
+  "run_seconds": 0.686113492000004
+}
