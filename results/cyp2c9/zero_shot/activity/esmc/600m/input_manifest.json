@@ -1,0 +1,16 @@
+{
+  "assay_id": "CP2C9_HUMAN_Amorosi_2021_activity",
+  "prepared_at_utc": "2026-12-17T12:01:52.211330+00:00",
+  "archive_source": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/data/raw/proteingym_substitutions.zip",
+  "reference_source": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/data/processed/human_reference.csv",
+  "official_release": "user-supplied; verify release",
+  "archive_member": "DMS_ProteinGym_substitutions/CP2C9_HUMAN_Amorosi_2021_activity.csv",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "sha256": {
+    "DMS_substitutions.csv": "ed22684bc0dd8ff5899660d7e8c3958c7a2155bcc471342f0ee9964f272f24a8",
+    "CP2C9_HUMAN_Amorosi_2021_activity.csv": "2373e6a5aea9ae6431cbfd519733a3ccd5be2c109a60e5e2d59cc5ff39eb6b27",
+    "reference.fasta": "bf92d5b4202cb01e81f82b92d2415d998df11914f416c166cc09d070d48b1e1d",
+    "assay_metadata.json": "e9a660818dcbbc2d5717f4b4983456d8e3316c5b8af790fba577a260b185ca6e",
+    "inspection.json": "c1d77ac2fe5480645a7a59b588d6705d5243a3c96c26bbe2cb3c3933438a23fa"
+  }
+}

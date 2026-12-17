@@ -1,0 +1,38 @@
+{
+  "assay_id": "CP2C9_HUMAN_Amorosi_2021_activity",
+  "n_folds": 5,
+  "seed": null,
+  "n_variants": 6142,
+  "n_positions": 477,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 1301,
+      "n_positions": 98
+    },
+    {
+      "fold": 1,
+      "n_variants": 1207,
+      "n_positions": 93
+    },
+    {
+      "fold": 2,
+      "n_variants": 1212,
+      "n_positions": 96
+    },
+    {
+      "fold": 3,
+      "n_variants": 1220,
+      "n_positions": 94
+    },
+    {
+      "fold": 4,
+      "n_variants": 1202,
+      "n_positions": 96
+    }
+  ],
+  "folds_sha256": "445cd6e50d80eb0b8dd28831d6b0bd0530fdd84efa7e48457d54c582b874996b",
+  "assay_sha256": "2373e6a5aea9ae6431cbfd519733a3ccd5be2c109a60e5e2d59cc5ff39eb6b27",
+  "position_map_from": "data/processed/cyp2c9/position_folds.csv",
+  "position_map_from_sha256": "1af866a90a8b3e4a50b92d32f5f8e3773235cb4f48e8c6ec527d2737d8e6bc21"
+}

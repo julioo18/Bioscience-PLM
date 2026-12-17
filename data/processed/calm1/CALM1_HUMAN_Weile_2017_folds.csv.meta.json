@@ -1,0 +1,38 @@
+{
+  "assay_id": "CALM1_HUMAN_Weile_2017",
+  "n_folds": 5,
+  "seed": 0,
+  "n_variants": 1813,
+  "n_positions": 148,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 390,
+      "n_positions": 30
+    },
+    {
+      "fold": 1,
+      "n_variants": 345,
+      "n_positions": 30
+    },
+    {
+      "fold": 2,
+      "n_variants": 405,
+      "n_positions": 30
+    },
+    {
+      "fold": 3,
+      "n_variants": 329,
+      "n_positions": 29
+    },
+    {
+      "fold": 4,
+      "n_variants": 344,
+      "n_positions": 29
+    }
+  ],
+  "folds_sha256": "b7b336dafc1309f08fea86d64daf997608c774993451b632c04ce36bdac911cb",
+  "assay_sha256": "cadc19e35beab1051c08e2961f0d8b9e97f5c5c3cd627a73ebffd0ebeabbcf5d",
+  "position_map_from": null,
+  "position_map_from_sha256": null
+}

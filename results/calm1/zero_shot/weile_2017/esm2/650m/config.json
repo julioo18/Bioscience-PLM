@@ -1,0 +1,15 @@
+{
+  "command": "run",
+  "data_dir": "data/raw/calm1/CALM1_HUMAN_Weile_2017",
+  "assay_id": "CALM1_HUMAN_Weile_2017",
+  "output": "results/calm1/zero_shot/weile_2017/esm2/650m",
+  "model": "facebook/esm2_t33_650M_UR50D",
+  "revision": "08e4846e537177426273712802403f7ba8261b6c",
+  "device": "cuda",
+  "batch_size": 4,
+  "threads": 4,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "window_policy": "forbid",
+  "local_files_only": false
+}

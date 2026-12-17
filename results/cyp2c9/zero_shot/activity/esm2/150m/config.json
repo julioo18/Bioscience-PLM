@@ -1,0 +1,15 @@
+{
+  "command": "run",
+  "data_dir": "data/raw/cyp2c9/CP2C9_HUMAN_Amorosi_2021_activity",
+  "assay_id": "CP2C9_HUMAN_Amorosi_2021_activity",
+  "output": "results/cyp2c9/zero_shot/activity/esm2/150m",
+  "model": "facebook/esm2_t30_150M_UR50D",
+  "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+  "device": "cuda",
+  "batch_size": 8,
+  "threads": 4,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "window_policy": "forbid",
+  "local_files_only": false
+}

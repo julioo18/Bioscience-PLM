@@ -109,4 +109,11 @@ TP53 = (
     _p53("null_etoposide", "Null Etoposide", "Giacomelli_2018_Null_Etoposide", "giacomelli_r72"),
     _p53("kotler_2018", "Kotler", "Kotler_2018", "kotler_p72"),
 )
-STUDIES = (TEM1, *TP53)
+
+CALM1 = protein_study("calm1", "weile_2017", "Calmodulina", "CALM1_HUMAN_Weile_2017")
+# The two assays have the same reference but only partially overlapping variant sets.
+CYP2C9 = (
+    protein_study("cyp2c9", "activity", "CYP2C9 attività", "CP2C9_HUMAN_Amorosi_2021_activity"),
+    protein_study("cyp2c9", "abundance", "CYP2C9 abbondanza", "CP2C9_HUMAN_Amorosi_2021_abundance"),
+)
+STUDIES = (TEM1, *TP53, CALM1, *CYP2C9)
