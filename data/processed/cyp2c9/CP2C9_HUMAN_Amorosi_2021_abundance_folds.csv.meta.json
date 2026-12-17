@@ -1,0 +1,38 @@
+{
+  "assay_id": "CP2C9_HUMAN_Amorosi_2021_abundance",
+  "n_folds": 5,
+  "seed": null,
+  "n_variants": 6370,
+  "n_positions": 486,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 1236,
+      "n_positions": 97
+    },
+    {
+      "fold": 1,
+      "n_variants": 1321,
+      "n_positions": 98
+    },
+    {
+      "fold": 2,
+      "n_variants": 1289,
+      "n_positions": 98
+    },
+    {
+      "fold": 3,
+      "n_variants": 1294,
+      "n_positions": 95
+    },
+    {
+      "fold": 4,
+      "n_variants": 1230,
+      "n_positions": 98
+    }
+  ],
+  "folds_sha256": "1fae305504b23afd3dc7cfce327d5ae46b9e8e04479e754e7544fba83ce7ddf9",
+  "assay_sha256": "1f4ba7b86e88709783b2e68b04c82fe1f305181c164edfff6391369833ad62ad",
+  "position_map_from": "data/processed/cyp2c9/position_folds.csv",
+  "position_map_from_sha256": "1af866a90a8b3e4a50b92d32f5f8e3773235cb4f48e8c6ec527d2737d8e6bc21"
+}
