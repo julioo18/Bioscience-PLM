@@ -1,0 +1,15 @@
+{
+  "command": "run",
+  "data_dir": "data/raw/infa_ha/A0A2Z5U3Z0_9INFA_Doud_2016",
+  "assay_id": null,
+  "output": "results/infa_ha/zero_shot/doud_2016/esm2/650m",
+  "model": "facebook/esm2_t33_650M_UR50D",
+  "revision": "08e4846e537177426273712802403f7ba8261b6c",
+  "device": "cuda",
+  "batch_size": 4,
+  "threads": 4,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "window_policy": "forbid",
+  "local_files_only": true
+}

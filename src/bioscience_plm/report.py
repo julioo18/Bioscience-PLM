@@ -206,7 +206,7 @@ def contrasts(study, root=Path(".")):
     full = pair + "_mean_pooled"
     window = "ridge_mean_local_20"
     rows = []
-    for left, right in ((window, site), (full, pair), (window, full)):
+    for left, right in ((pair, site), (window, site), (full, pair), (window, full)):
         out = paired_position_bootstrap(table.DMS_score, table.position, table[left], table[right],
                                         replicates=2000, seed=0)
         by_fold = {}

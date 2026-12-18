@@ -122,4 +122,6 @@ SARS2_SPIKE = (
     protein_study("sars2_spike", "binding", "Spike RBD binding", "SPIKE_SARS2_Starr_2020_binding"),
     protein_study("sars2_spike", "expression", "Spike RBD expression", "SPIKE_SARS2_Starr_2020_expression"),
 )
-STUDIES = (TEM1, *TP53, CALM1, *CYP2C9, SARS2_MPRO, *SARS2_SPIKE)
+INFA_HA = protein_study("infa_ha", "doud_2016", "Influenza A HA", "A0A2Z5U3Z0_9INFA_Doud_2016")
+HIV1_REV = protein_study("hiv1_rev", "fernandes_2016", "HIV-1 Rev", "REV_HV1H2_Fernandes_2016")
+STUDIES = (TEM1, *TP53, CALM1, *CYP2C9, SARS2_MPRO, *SARS2_SPIKE, INFA_HA, HIV1_REV)

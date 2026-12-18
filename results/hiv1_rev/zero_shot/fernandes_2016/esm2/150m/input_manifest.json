@@ -1,0 +1,16 @@
+{
+  "assay_id": "REV_HV1H2_Fernandes_2016",
+  "prepared_at_utc": "2026-12-18T11:24:39.545239+00:00",
+  "archive_source": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/data/raw/proteingym_substitutions.zip",
+  "reference_source": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/data/processed/viral_extended_reference.csv",
+  "official_release": "user-supplied; verify release",
+  "archive_member": "DMS_ProteinGym_substitutions/REV_HV1H2_Fernandes_2016.csv",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "sha256": {
+    "DMS_substitutions.csv": "33fdaf0649b4eb99d4ed0997cb1cd021ccf8d3ce97b825ce27e462b09cc6b21c",
+    "REV_HV1H2_Fernandes_2016.csv": "30b996c807938512139313a2969281b416347ce7ec3e48b8e9cd8dc04a0215d3",
+    "reference.fasta": "77c77638c770ea37ad8c5735d9c0de7e76cbb463df09319fd6ec704dd7e8a545",
+    "assay_metadata.json": "d5843ac2262c67e6968944826961f44e5dcb881dd3d4998e01719aa4fa759fee",
+    "inspection.json": "185aa5ad1356f10daf87bd085b385355b4218227260e3329121c0bdb6d8a3d00"
+  }
+}

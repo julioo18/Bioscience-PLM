@@ -1,4 +1,4 @@
-"""Integrity of the archived SARS-CoV-2 Mpro and Spike RBD experiments."""
+"""Integrity of the archived viral experiments (SARS-CoV-2, Influenza A HA, HIV-1 Rev)."""
 import json
 import unittest
 import zipfile
@@ -13,57 +13,76 @@ from bioscience_plm.folds import assign_position_folds, load_position_fold_map
 from bioscience_plm.krr import KRR_ALPHA_GRID, KRR_GAMMA_MULTIPLIERS
 from bioscience_plm.report import check_folds, paired_comparisons, summary
 from bioscience_plm.spike import matched_summary
-from bioscience_plm.studies import ARCHIVE, SARS2_MPRO, SARS2_SPIKE, STUDIES
+from bioscience_plm.studies import ARCHIVE, HIV1_REV, INFA_HA, SARS2_MPRO, SARS2_SPIKE, STUDIES
 from bioscience_plm.supervised import read_table
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = ROOT / "data/processed/viral_reference.csv"
+REFERENCE_SARS2 = ROOT / "data/processed/viral_reference.csv"
+REFERENCE_EXTENDED = ROOT / "data/processed/viral_extended_reference.csv"
 SPIKE_POSITION_MAP = ROOT / "data/processed/sars2_spike/position_folds.csv"
-VIRAL_STUDIES = (SARS2_MPRO, *SARS2_SPIKE)
+SARS2_STUDIES = (SARS2_MPRO, *SARS2_SPIKE)
+EXTENDED_VIRAL_STUDIES = (INFA_HA, HIV1_REV)
+VIRAL_STUDIES = (*SARS2_STUDIES, *EXTENDED_VIRAL_STUDIES)
 
 
 class ViralBenchmarkTests(unittest.TestCase):
     def test_published_targets_and_fixed_folds(self):
-        reference = read_table(REFERENCE).set_index("DMS_id")
-        self.assertTrue(reference.index.is_unique)
-        self.assertEqual(set(reference.index), {s.assay_id for s in VIRAL_STUDIES})
+        ref_groups = (
+            (REFERENCE_SARS2, SARS2_STUDIES),
+            (REFERENCE_EXTENDED, EXTENDED_VIRAL_STUDIES),
+        )
         shared = load_position_fold_map(SPIKE_POSITION_MAP)
         self.assertEqual(shared, assign_position_folds(list(range(331, 532)), seed=0))
 
         with zipfile.ZipFile(ROOT / ARCHIVE) as archive:
-            for study in VIRAL_STUDIES:
-                with self.subTest(assay=study.assay_id), archive.open(study.member) as handle:
-                    original = read_table(handle).set_index("mutant")
-                    self.assertTrue(original.index.is_unique)
-                    folds = read_table(ROOT / study.folds)
-                    check_folds(folds)
-                    metadata = json.loads((ROOT / study.folds.with_suffix(".csv.meta.json")).read_text())
-                    self.assertEqual(metadata["folds_sha256"], sha256(ROOT / study.folds))
-                    manifest = ROOT / study.zero_shot / "esm2/150m/input_manifest.json"
-                    checksums = json.loads(manifest.read_text())["sha256"]
-                    self.assertEqual(checksums["DMS_substitutions.csv"], sha256(REFERENCE))
-                    self.assertEqual(checksums[f"{study.assay_id}.csv"], metadata["assay_sha256"])
-                    self.assertEqual(len(folds), reference.loc[study.assay_id, "DMS_number_single_mutants"])
-                    self.assertEqual(set(folds.mutant), set(original.index))
-                    np.testing.assert_allclose(
-                        folds.DMS_score, original.loc[folds.mutant, "DMS_score"], rtol=0, atol=1e-12
-                    )
-                    if study == SARS2_MPRO:
-                        expected = assign_position_folds(folds.position.tolist(), seed=0)
-                    else:
-                        expected = shared
-                        self.assertEqual(metadata["position_map_from_sha256"], sha256(SPIKE_POSITION_MAP))
-                    np.testing.assert_array_equal(folds.fold, folds.position.map(expected))
+            for ref_path, group in ref_groups:
+                reference = read_table(ref_path).set_index("DMS_id")
+                self.assertTrue(reference.index.is_unique)
+                self.assertEqual(set(reference.index), {s.assay_id for s in group})
+                ref_sha = sha256(ref_path)
+                for study in group:
+                    with self.subTest(assay=study.assay_id), archive.open(study.member) as handle:
+                        original = read_table(handle).set_index("mutant")
+                        self.assertTrue(original.index.is_unique)
+                        folds = read_table(ROOT / study.folds)
+                        check_folds(folds)
+                        metadata = json.loads((ROOT / study.folds.with_suffix(".csv.meta.json")).read_text())
+                        self.assertEqual(metadata["folds_sha256"], sha256(ROOT / study.folds))
+                        manifest = ROOT / study.zero_shot / "esm2/150m/input_manifest.json"
+                        checksums = json.loads(manifest.read_text())["sha256"]
+                        self.assertEqual(checksums["DMS_substitutions.csv"], ref_sha)
+                        self.assertEqual(checksums[f"{study.assay_id}.csv"], metadata["assay_sha256"])
+                        self.assertEqual(len(folds), reference.loc[study.assay_id, "DMS_number_single_mutants"])
+                        self.assertEqual(set(folds.mutant), set(original.index))
+                        np.testing.assert_allclose(
+                            folds.DMS_score, original.loc[folds.mutant, "DMS_score"], rtol=0, atol=1e-12
+                        )
+                        if study in SARS2_SPIKE:
+                            expected = shared
+                            self.assertEqual(metadata["position_map_from_sha256"], sha256(SPIKE_POSITION_MAP))
+                        else:
+                            expected = assign_position_folds(folds.position.tolist(), seed=0)
+                        np.testing.assert_array_equal(folds.fold, folds.position.map(expected))
 
     def test_viral_sequence_window_metadata(self):
-        mpro_window = {
-            "policy": "forbid", "windowed": False, "start": 1, "end": 306, "length": 306, "full_length": 306
+        expected_by_study = {
+            SARS2_MPRO: {
+                "policy": "forbid", "windowed": False, "start": 1, "end": 306, "length": 306, "full_length": 306
+            },
+            SARS2_SPIKE[0]: {
+                "policy": "centered_1022", "windowed": True, "start": 1, "end": 1022, "length": 1022, "full_length": 1273
+            },
+            SARS2_SPIKE[1]: {
+                "policy": "centered_1022", "windowed": True, "start": 1, "end": 1022, "length": 1022, "full_length": 1273
+            },
+            INFA_HA: {
+                "policy": "forbid", "windowed": False, "start": 1, "end": 565, "length": 565, "full_length": 565
+            },
+            HIV1_REV: {
+                "policy": "forbid", "windowed": False, "start": 1, "end": 116, "length": 116, "full_length": 116
+            },
         }
-        spike_window = {
-            "policy": "centered_1022", "windowed": True, "start": 1, "end": 1022, "length": 1022, "full_length": 1273
-        }
-        for study in VIRAL_STUDIES:
-            expected = mpro_window if study == SARS2_MPRO else spike_window
+        for study, expected in expected_by_study.items():
             with self.subTest(assay=study.assay_id):
                 for folder in ("esm2/150m", "esm2/650m", "esmc/600m"):
                     run = json.loads((ROOT / study.zero_shot / folder / "run.json").read_text())
@@ -95,7 +114,7 @@ class ViralBenchmarkTests(unittest.TestCase):
                         self.assertNotIn("sequence_window", metrics["validation"])
 
     def test_spike_overlap_and_shared_zero_shot_predictions(self):
-        reference = read_table(REFERENCE).set_index("DMS_id")
+        reference = read_table(REFERENCE_SARS2).set_index("DMS_id")
         self.assertEqual(reference.loc[[s.assay_id for s in SARS2_SPIKE], "target_seq"].nunique(), 1)
         self.assertEqual(len(reference.loc[SARS2_SPIKE[0].assay_id, "target_seq"]), 1273)
 
@@ -139,9 +158,11 @@ class ViralBenchmarkTests(unittest.TestCase):
         result = same_site_agreement(ROOT, studies=STUDIES)
         self.assertEqual(len(result), len(STUDIES))
         viral = result.loc[[s.label for s in VIRAL_STUDIES]]
-        np.testing.assert_array_equal(viral.sites_used, [303, 201, 201])
-        np.testing.assert_array_equal(viral.sites_total, [303, 201, 201])
-        np.testing.assert_allclose(viral.mean_spearman, [0.6675, 0.7065, 0.6976], atol=0.00005, rtol=0)
+        np.testing.assert_array_equal(viral.sites_used, [303, 201, 201, 564, 113])
+        np.testing.assert_array_equal(viral.sites_total, [303, 201, 201, 564, 113])
+        np.testing.assert_allclose(
+            viral.mean_spearman, [0.6675, 0.7065, 0.6976, 0.5794, 0.3235], atol=0.00005, rtol=0
+        )
 
     def test_viral_krr_selection_and_paired_comparisons(self):
         grid = {(m, a) for m in KRR_GAMMA_MULTIPLIERS for a in KRR_ALPHA_GRID}

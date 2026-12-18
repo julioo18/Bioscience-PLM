@@ -1,0 +1,12 @@
+{
+  "checkpoint": "facebook/esm2_t30_150M_UR50D",
+  "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+  "folds_sha256": "891a0b776ef50bcdec0e1e9525ceb68e73f58c982757107a9fe8a954aaab409d",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "raw_member": "DMS_ProteinGym_substitutions/REV_HV1H2_Fernandes_2016.csv",
+  "source_sha256": "03427864471bf8d2c8ef67650e28e6186b05b077aef843cc016cf8d6f13372f5",
+  "wt_out": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/features/hiv1_rev_fernandes_2016_esm2_150m/esm_wt.npz",
+  "precision": "float32",
+  "tf32": false,
+  "torch": "2.7.1+cu126"
+}

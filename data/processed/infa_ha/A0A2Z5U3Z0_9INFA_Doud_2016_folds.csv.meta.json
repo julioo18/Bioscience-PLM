@@ -1,0 +1,38 @@
+{
+  "assay_id": "A0A2Z5U3Z0_9INFA_Doud_2016",
+  "n_folds": 5,
+  "seed": 0,
+  "n_variants": 10715,
+  "n_positions": 564,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 2147,
+      "n_positions": 113
+    },
+    {
+      "fold": 1,
+      "n_variants": 2147,
+      "n_positions": 113
+    },
+    {
+      "fold": 2,
+      "n_variants": 2147,
+      "n_positions": 113
+    },
+    {
+      "fold": 3,
+      "n_variants": 2147,
+      "n_positions": 113
+    },
+    {
+      "fold": 4,
+      "n_variants": 2127,
+      "n_positions": 112
+    }
+  ],
+  "folds_sha256": "05051b4ba4e2c1b2cb8b02271b3184e2808d511c1d5a2c146136d19f003ec0bb",
+  "assay_sha256": "f0debe381868716eb9c99d0148940c8fc19b72ef9b0e8d42de4dbb7b4a8b4258",
+  "position_map_from": null,
+  "position_map_from_sha256": null
+}
