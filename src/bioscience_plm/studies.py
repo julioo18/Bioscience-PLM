@@ -116,4 +116,10 @@ CYP2C9 = (
     protein_study("cyp2c9", "activity", "CYP2C9 attività", "CP2C9_HUMAN_Amorosi_2021_activity"),
     protein_study("cyp2c9", "abundance", "CYP2C9 abbondanza", "CP2C9_HUMAN_Amorosi_2021_abundance"),
 )
-STUDIES = (TEM1, *TP53, CALM1, *CYP2C9)
+SARS2_MPRO = protein_study("sars2_mpro", "flynn_2022", "SARS-CoV-2 Mpro", "R1AB_SARS2_Flynn_2022")
+# Both Starr 2020 assays cover RBD sites 331-531 on the same 1,273-aa Spike reference (window 1-1022).
+SARS2_SPIKE = (
+    protein_study("sars2_spike", "binding", "Spike RBD binding", "SPIKE_SARS2_Starr_2020_binding"),
+    protein_study("sars2_spike", "expression", "Spike RBD expression", "SPIKE_SARS2_Starr_2020_expression"),
+)
+STUDIES = (TEM1, *TP53, CALM1, *CYP2C9, SARS2_MPRO, *SARS2_SPIKE)

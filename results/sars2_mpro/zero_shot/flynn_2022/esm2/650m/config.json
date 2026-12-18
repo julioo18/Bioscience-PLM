@@ -1,0 +1,15 @@
+{
+  "command": "run",
+  "data_dir": "data/raw/sars2_mpro/R1AB_SARS2_Flynn_2022",
+  "assay_id": "R1AB_SARS2_Flynn_2022",
+  "output": "results/sars2_mpro/zero_shot/flynn_2022/esm2/650m",
+  "model": "facebook/esm2_t33_650M_UR50D",
+  "revision": "08e4846e537177426273712802403f7ba8261b6c",
+  "device": "cuda",
+  "batch_size": 4,
+  "threads": 4,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "window_policy": "forbid",
+  "local_files_only": false
+}

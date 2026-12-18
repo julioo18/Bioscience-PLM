@@ -1,0 +1,15 @@
+{
+  "command": "run",
+  "data_dir": "data/raw/sars2_spike/SPIKE_SARS2_Starr_2020_binding",
+  "assay_id": "SPIKE_SARS2_Starr_2020_binding",
+  "output": "results/sars2_spike/zero_shot/binding/esm2/150m",
+  "model": "facebook/esm2_t30_150M_UR50D",
+  "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+  "device": "cuda",
+  "batch_size": 8,
+  "threads": 4,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "window_policy": "centered_1022",
+  "local_files_only": false
+}

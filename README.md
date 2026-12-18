@@ -1,10 +1,10 @@
 # Bioscience-PLM
 
-**Quale rappresentazione di una sostituzione amminoacidica descrive meglio il suo effetto sperimentale?** Confrontiamo quattro proteine in otto saggi di [ProteinGym](https://github.com/OATML-Markslab/ProteinGym). Ogni regressore è addestrato e valutato nel proprio saggio. Con CYP2C9 possiamo anche cambiare il fenomeno misurato tenendo fisse le varianti valutate.
+**Quale rappresentazione di una sostituzione amminoacidica descrive meglio il suo effetto sperimentale?** Confrontiamo sei proteine in undici saggi di [ProteinGym](https://github.com/OATML-Markslab/ProteinGym). Ogni regressore è addestrato e valutato nel proprio saggio. Con CYP2C9 e Spike RBD possiamo anche cambiare il fenomeno misurato tenendo fisse le varianti valutate.
 
-[Biologia](#1-biologia-e-fitness) · [Dati](#2-dati-e-struttura) · [Zero-shot](#3-zero-shot) · [Embedding](#4-embedding) · [Regressori](#5-ridge-e-kernel-ridge) · [Risultati](#confronto-fra-otto-saggi) · [CALM1 e CYP2C9](#calm1-e-cyp2c9) · [p53](#analisi-regionale-di-p53) · [Uso](#6-uso-e-riproducibilità)
+[Biologia](#1-biologia-e-fitness) · [Dati](#2-dati-e-struttura) · [Zero-shot](#3-zero-shot) · [Embedding](#4-embedding) · [Regressori](#5-ridge-e-kernel-ridge) · [Risultati](#confronto-fra-undici-saggi) · [CALM1 e CYP2C9](#calm1-e-cyp2c9) · [SARS-CoV-2](#sars-cov-2-mpro-e-spike-rbd) · [p53](#analisi-regionale-di-p53) · [Uso](#6-uso-e-riproducibilità)
 
-**Per una prima lettura** bastano le [due heatmap generali](#confronto-fra-otto-saggi), disponibili anche nel [notebook](notebooks/human_phenotypes.ipynb). Le analisi per singola proteina sono facoltative.
+**Per una prima lettura** bastano le [due heatmap generali](#confronto-fra-undici-saggi), disponibili anche nel [notebook degli 11 saggi](notebooks/viral_benchmark.ipynb) (e nel [notebook umano](notebooks/human_phenotypes.ipynb)). Le analisi per singola proteina sono facoltative.
 
 ## 1. Biologia e fitness
 
@@ -17,6 +17,8 @@ Una proteina può contenere più **domini**, regioni con una struttura e una fun
 **p53**, codificata dal gene **TP53**, partecipa al controllo della proliferazione cellulare. I tre saggi [Giacomelli](https://pmc.ncbi.nlm.nih.gov/articles/PMC6168352/) coprono l’intera sequenza (1–393, R72) e differiscono per trattamento o presenza della p53 endogena (*WT* e *Null* descrivono il contesto cellulare). [Kotler](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA473655) campiona solo siti del dominio di legame al DNA (**DBD**), con un riferimento diverso (P72). I punteggi descrivono il comportamento nel rispettivo esperimento e non classificano la patogenicità clinica delle varianti.
 
 Per la **calmodulina** ([Weile et al.](https://doi.org/10.15252/msb.20177908)) si misura quanto la proteina umana sostiene la crescita del lievito. Per **CYP2C9** ([Amorosi et al.](https://pubmed.ncbi.nlm.nih.gov/34314704/)) si misurano l'attività dell'enzima nel lievito e la sua abbondanza in cellule umane. Cambiano quindi sia la proprietà osservata sia il sistema cellulare.
+
+Nel gruppo virale includiamo due proteine di **SARS-CoV-2**. **Mpro** ([Flynn et al.](https://doi.org/10.7554/eLife.77433)) è la proteasi principale che matura le poliproteine virali; il saggio misura la prestazione delle varianti in un esperimento di selezione (`OrganismalFitness`). **Spike RBD** ([Starr et al.](https://doi.org/10.1016/j.cell.2020.08.012)) è il dominio di legame al recettore ACE2 sulla glicoproteina di superficie Spike; lo studio misura sia il legame ad ACE2 (`binding`) sia l’espressione superficiale (`expression`) nello stesso sistema di *yeast surface display*.
 
 ## 2. Dati e struttura
 
@@ -32,8 +34,13 @@ Il *deep mutational scanning* (DMS) misura tante varianti in parallelo. I cambia
 | CALM1 Weile | Human | OrganismalFitness | 2–149 | 1.813 | 148 | 149 | 190,8 (High) | Mediana 0,8728 |
 | CYP2C9 attività | Human | Binding | 1–490 | 6.142 | 477 | 490 | 165,5 (High) | Mediana 0,5476 |
 | CYP2C9 abbondanza | Human | Expression | 2–490 | 6.370 | 486 | 490 | 165,5 (High) | Mediana 0,7723 |
+| SARS-CoV-2 Mpro | Virus | OrganismalFitness | 1–306 | 5.725 | 303 | 306 | 1,14 (Medium) | Manuale 0,5 |
+| Spike RBD binding | Virus | Binding | 331–531 | 3.802 | 201 | 1.273* | 1,06 (Medium) | Manuale −0,5 |
+| Spike RBD expression | Virus | Expression | 331–531 | 3.798 | 201 | 1.273* | 1,06 (Medium) | Manuale −1 |
 
-Il *taxon* indica l’origine biologica e il fenotipo la proprietà misurata. La colonna `MSA_Neff_L` del catalogo riassume la profondità dell’allineamento multiplo di sequenze (MSA), tenendo conto della ridondanza. Non misura direttamente la conservazione né il numero di omologhi visti nel pretraining.
+Il *taxon* indica l’origine biologica e il fenotipo la proprietà misurata. La colonna `MSA_Neff_L` del catalogo riassume la profondità dell’allineamento multiplo di sequenze (MSA), tenendo conto della ridondanza (in ProteinGym con soglia più stretta per i virus). Non misura direttamente la conservazione né il numero di omologhi visti nel pretraining.
+
+\* La sequenza completa della Spike (1.273 aa) supera il limite di contesto di ESM-2/ESM-C (1.022–1.024 aa). Poiché tutti i 201 siti mutati ricadono nel dominio RBD (`331–531`), entrambi i saggi Spike usano la finestra esplicita centrata di 1.022 residui **`1–1022`** (`--window-policy centered_1022`), salvata nei metadati di zero-shot, embedding e supervisionato.
 
 Per [Stiffler et al.](https://ranganathanlab.org/wp-content/uploads/2018/03/Stiffler_Ranganathan.pdf) la condizione è 2.500 µg/mL di ampicillina. I siti vanno da 24 a 286 e manca `H24A`. Lo score è il logaritmo in base 10 del rapporto fra arricchimento della variante e del WT. Vicino a zero significa prestazione simile al WT, negativo inferiore, positivo superiore. Zero non significa assenza di crescita. Il punteggio non è una percentuale di sopravvivenza.
 
@@ -45,9 +52,9 @@ Il [catalogo dei saggi](src/bioscience_plm/studies.py) associa ogni esperimento 
 |---|---|
 | [src/bioscience_plm](src/bioscience_plm/) | Moduli Python comuni e verifica dei risultati |
 | [configs](configs/) | Checkpoint, revisioni e [percorsi storici](configs/artifact-paths.json) |
-| [data/processed](data/processed/) | Fold per posizione e [metadati CALM1 e CYP2C9](data/processed/human_reference.csv) |
+| [data/processed](data/processed/) | Fold per posizione, [metadati umani](data/processed/human_reference.csv) e [metadati virali](data/processed/viral_reference.csv) |
 | [features](features/) | Embedding del WT e delle varianti |
-| [results](results/) | TEM-1 ([zero-shot](results/zero_shot/), [supervised](results/supervised/)), [p53](results/tp53/), [CALM1](results/calm1/) e [CYP2C9](results/cyp2c9/) |
+| [results](results/) | TEM-1 ([zero-shot](results/zero_shot/), [supervised](results/supervised/)), [p53](results/tp53/), [CALM1](results/calm1/), [CYP2C9](results/cyp2c9/), [Mpro](results/sars2_mpro/) e [Spike RBD](results/sars2_spike/) |
 | [notebooks](notebooks/) | Esplorazione, presentazione e replica Colab |
 
 ## 3. Zero-shot
@@ -72,8 +79,11 @@ La correlazione **Spearman ρ** misura l’accordo fra graduatorie. Una correlaz
 | CALM1 | — | 0,1950 | 0,2116 | 0,2523 | +0,0407 [−0,0075, +0,0932] |
 | CYP2C9 attività | — | 0,6787 | 0,6789 | 0,6224 | −0,0564 [−0,0814, −0,0342] |
 | CYP2C9 abbondanza | — | 0,6247 | 0,6345 | 0,5939 | −0,0406 [−0,0585, −0,0232] |
+| SARS-CoV-2 Mpro | — | 0,0785 | 0,1048 | 0,0114 | −0,0934 [−0,1628, −0,0355] |
+| Spike RBD binding | — | −0,0234 | −0,0178 | −0,0376 | −0,0198 [−0,0557, +0,0145] |
+| Spike RBD expression | — | 0,0104 | 0,0125 | 0,0098 | −0,0027 [−0,0363, +0,0304] |
 
-ESM-C supera ESM-2 650M nei quattro saggi p53, mentre su entrambi i saggi CYP2C9 prevale ESM-2 650M. L’intervallo comprende lo zero per Kotler, CALM1 e [TEM-1](results/zero_shot/esmc/comparison.json). Il trattino indica un modello non valutato.
+ESM-C supera ESM-2 650M nei quattro saggi p53, mentre su entrambi i saggi CYP2C9 e su SARS-CoV-2 Mpro prevale ESM-2 650M. L’intervallo comprende lo zero per Kotler, CALM1, [TEM-1](results/zero_shot/esmc/comparison.json) e i due saggi Spike RBD, dove tutti i modelli zero-shot restano prossimi a zero. Il trattino indica un modello non valutato.
 
 I [grafici](results/zero_shot/esm2/650m/correlation.png) mostrano punteggi e ranghi. Il [profilo](results/zero_shot/esm2/650m/position_profile.png) riporta le medie per sito. La GPU accelera il calcolo. Una dimensione maggiore non garantisce prestazioni migliori.
 
@@ -88,27 +98,35 @@ Un embedding è un vettore numerico. Il modulo [embeddings.py](src/bioscience_pl
 - **Globale** è la media di tutti i residui della sequenza mutata.
 - **Delta** è la differenza tra il vettore del sito mutato e quello del WT nello stesso sito. La concatenazione sito + delta ha 1.280 componenti. Con la media globale diventano 1.920.
 
-Il controllo *WT-marginals* usa il WT **senza mascheramento**. È distinto dal controllo mascherato. I tre Giacomelli condividono WT, varianti, fold, embedding e score zero-shot, ma hanno target e regressori distinti. Kotler usa un riferimento differente al residuo 72 e feature separate.
+Il controllo *WT-marginals* usa il WT **senza mascheramento**. È distinto dal controllo mascherato. I tre Giacomelli condividono WT, varianti, fold, embedding e score zero-shot, ma hanno target e regressori distinti. Kotler usa un riferimento differente al residuo 72 e feature separate. Per **Spike RBD** (`1.273 aa`), embedding e `media globale` sono estratti sulla finestra esplicita `1–1022` (`--window-policy centered_1022`), che include per intero i 201 siti mutati (`331–531`).
 
 ## 5. Ridge e Kernel Ridge
 
-**Ridge** combina linearmente le feature. **Kernel Ridge (KRR)** con kernel RBF permette di modellare relazioni non lineari. Per confrontarli negli otto saggi teniamo fissi gli embedding di ESM-2 150M, la rappresentazione **sito + delta** e i fold. Solo per p53 il confronto fra regressori copre tutte e sette le rappresentazioni.
+**Ridge** combina linearmente le feature. **Kernel Ridge (KRR)** con kernel RBF permette di modellare relazioni non lineari. Per confrontarli negli undici saggi teniamo fissi gli embedding di ESM-2 150M, la rappresentazione **sito + delta** e i fold. Solo per p53 il confronto fra regressori copre tutte e sette le rappresentazioni.
 
 I **cinque fold esterni** sono prefissati per posizione. Ogni sito compare nel test una sola volta. Sul solo training esterno, `GroupKFold(4)` crea quattro suddivisioni interne per posizione. In ciascuna stimiamo `StandardScaler` sui dati di addestramento. Scegliamo i parametri minimizzando l’errore quadratico medio di validazione, con pari peso per le quattro suddivisioni. Ridge sceglie la regolarizzazione α. KRR sceglie anche γ, che regola quanto rapidamente cala la somiglianza con la distanza. Ristimiamo il modello sul training esterno e raccogliamo una predizione fuori training (*out of fold*, OOF) per variante.
 
-### Confronto fra otto saggi
+### Confronto fra undici saggi
 
-Ogni colonna rappresenta un saggio. Le due heatmap condividono la scala di Spearman sul saggio completo. Per i regressori si usano le predizioni OOF riunite. Il **grassetto** evidenzia il massimo fra le righe mostrate, senza implicare significatività statistica.
+Ogni colonna rappresenta un saggio. Le due heatmap condividono la stessa scala di Spearman (`−1` rosso, `0` bianco, `+1` blu) sul saggio completo. Per i regressori si usano le predizioni OOF riunite. Il **grassetto** evidenzia il massimo fra le righe mostrate, senza implicare significatività statistica.
 
-**Quanto conta la rappresentazione?** Con Ridge, sito + delta ottiene uno Spearman più alto del solo sito negli otto saggi. Aggiungere anche la media globale aumenta la correlazione nei tre Giacomelli e nei due CYP2C9 e la riduce su CALM1. Per TEM-1 e Kotler l’[intervallo della differenza](results/contrasts.csv) comprende zero.
+**Quanto conta la rappresentazione?** Con Ridge, **sito + delta** ottiene uno Spearman più alto del solo sito in **tutti gli undici saggi**. Aggiungere anche la media globale aumenta la correlazione nei tre Giacomelli e nei due CYP2C9, la riduce su CALM1, mentre su TEM-1, Kotler e sui tre saggi SARS-CoV-2 non emerge un beneficio chiaramente distinguibile da zero (tutti gli [intervalli sono in `results/contrasts.csv`](results/contrasts.csv)). Anche le finestre 1D cambiano comportamento fra saggi: su Mpro la finestra ±20 raggiunge il valore Ridge più alto (`0,4629`, intervallo contro il sito che comprende zero), mentre su entrambi i saggi Spike RBD la finestra corta `±5` supera `±10` e `±20` ed è la migliore configurazione Ridge su `expression` (`0,3933`).
 
 ![Spearman OOF di Ridge sulle sette rappresentazioni per ciascun saggio](results/ridge_all_assays.png)
 
-**KRR supera Ridge in 8 saggi su 8 con sito + delta.** Il guadagno osservato in Spearman OOF varia da +0,0060 a +0,0369. In **7 saggi su 8** l’intervallo bootstrap appaiato al 95% della differenza KRR − Ridge è interamente positivo. Per Kotler la stima è +0,0060 con intervallo [−0,0061, +0,0183]. Gli otto saggi riguardano quattro proteine, alcune valutate più volte. Questi risultati non garantiscono lo stesso vantaggio su nuove proteine.
+**Zero-shot contro regressori e KRR contro Ridge.** Nei tre saggi di SARS-CoV-2 le predizioni zero-shot restano vicine a zero (`−0,038` a `0,105`), mentre i regressori addestrati sugli embedding congelati di ESM-2 150M raggiungono `0,360–0,472` su posizioni mai viste in training. **KRR supera Ridge in 11 saggi su 11 con sito + delta.** Il guadagno osservato in Spearman OOF varia da +0,0060 a +0,0369. In **9 saggi su 11** l’intervallo bootstrap appaiato al 95% della differenza KRR − Ridge è interamente positivo; per Kotler (`+0,0060 [−0,0061, +0,0183]`) e SARS-CoV-2 Mpro (`+0,0167 [−0,0054, +0,0383]`) l’intervallo comprende lo zero.
 
 ![Spearman di ESM-2 150M e 650M, ESM-C 600M, Ridge e KRR sui saggi completi](results/methods_all_assays.png)
 
-Il [notebook](notebooks/human_phenotypes.ipynb) riporta le differenze e gli intervalli per saggio. Il [riepilogo](results/summary.csv) distingue Spearman aggregato da media e deviazione standard sui fold e riporta anche RMSE e MAE per i regressori.
+| Osservazione complessiva | Interpretazione cauta |
+|---|---|
+| Sito + delta supera il solo sito in 11/11 saggi | La rappresentazione della perturbazione rispetto al WT contiene informazione predittiva utile nel campione esaminato. |
+| KRR supera Ridge in 11/11 saggi a parità di rappresentazione | Le relazioni non lineari meritano particolare attenzione. |
+| 9/11 intervalli della differenza KRR − Ridge interamente positivi | Il vantaggio osservato mostra una buona consistenza rispetto al ricampionamento delle posizioni. |
+| Le finestre locali hanno comportamenti differenti fra saggi | L’utilità del pooling dipende dal problema sperimentale. |
+| Zero-shot e supervisionato mostrano andamenti differenti | La qualità della preferenza probabilistica e quella delle rappresentazioni apprese sono proprietà distinte. |
+
+Gli undici saggi riguardano **sei proteine**, alcune rappresentate più volte (quattro saggi per p53, due per CYP2C9 e due per Spike RBD): gli undici confronti **non costituiscono repliche indipendenti** e non garantiscono lo stesso comportamento su nuove proteine. Il [notebook degli 11 saggi](notebooks/viral_benchmark.ipynb) (e quello [umano](notebooks/human_phenotypes.ipynb)) riportano le differenze e gli intervalli per saggio. Il [riepilogo](results/summary.csv) distingue Spearman aggregato da media e deviazione standard sui fold e riporta anche RMSE e MAE per i regressori.
 
 **Intervalli al 95%.** Nel bootstrap appaiato estraiamo con ripetizione tanti siti quanti ne ha il saggio. Ogni sito porta tutte le sue varianti per entrambi i metodi. I percentili 2,5 e 97,5 delle differenze su 2.000 ripetizioni (seed 0) descrivono la sensibilità alla composizione dei siti, a predizioni fisse. Gli intervalli sono esplorativi, senza correzione per confronti multipli. Non misurano la variabilità del training, delle repliche di laboratorio o il trasferimento ad altre proteine.
 
@@ -151,8 +169,19 @@ Sugli altri saggi valutiamo KRR solo su sito + delta. La tabella riporta Spearma
 | CALM1 | 0,1709 | 0,1340 | 0,1139 | −0,0201 [−0,0364, −0,0058] |
 | CYP2C9 attività | 0,7428 | 0,7246 | 0,7438 | +0,0192 [+0,0100, +0,0286] |
 | CYP2C9 abbondanza | 0,6892 | 0,6671 | 0,6863 | +0,0192 [+0,0095, +0,0289] |
+| SARS-CoV-2 Mpro | 0,4724 | 0,4557 | 0,4506 | −0,0051 [−0,0229, +0,0142] |
+| Spike RBD binding | 0,4537 | 0,4226 | 0,4174 | −0,0052 [−0,0381, +0,0272] |
+| Spike RBD expression | 0,3896 | 0,3604 | 0,3593 | −0,0011 [−0,0330, +0,0290] |
 
 </details>
+
+### SARS-CoV-2 (Mpro e Spike RBD)
+
+**Mpro.** Su `R1AB_SARS2_Flynn_2022` (306 aa, nessuna finestra) lo zero-shot resta molto basso (`0,0785` ESM-2 150M, `0,1048` ESM-2 650M, `0,0114` ESM-C 600M), mentre gli embedding congelati di ESM-2 150M portano Ridge a `0,4557` (`sito + delta`) e `0,4629` (`Finestra ±20`) e KRR `sito + delta` a `0,4724` (`+0,0167 [−0,0054, +0,0383]` contro Ridge).
+
+**Spike RBD.** Su `binding` ed `expression` (finestra `1–1022` su `1.273 aa`, [fold condivisi](data/processed/sars2_spike/position_folds.csv) sui 201 siti `331–531`), lo zero-shot resta vicino a zero (`−0,0376` fino a `+0,0125`). Un controllo di sensibilità con ESM-2 650M sulla finestra C-terminale `252–1273` o sul solo dominio RBD `331–531` restituisce correlazioni analoghe (`−0,027` a `+0,019`): questa evidenza non punta sulla finestra `1–1022` come causa principale del segnale vicino a zero, senza escluderla in modo definitivo. Sulle [3.797 varianti comuni](src/bioscience_plm/spike.py), le due misure sperimentali nello stesso sistema *yeast surface display* correlano a `ρ = 0,738`. Con `sito + delta`, KRR raggiunge `0,4537` su `binding` (`+0,0311 [+0,0051, +0,0586]` vs Ridge) e `0,3896` su `expression` (`+0,0292 [+0,0013, +0,0583]` vs Ridge); su `expression` la finestra corta `±5` è la migliore configurazione Ridge (`0,3933`) e il fold 1 di `sito + delta` risulta molto più debole degli altri quattro (`0,0709` Ridge, `0,1011` KRR).
+
+**Confronto descrittivo con CALM1 e limiti del campione virale.** Estendendo il *same-site agreement* a tutti gli 11 saggi (`same_site_agreement(studies=STUDIES)`), i tre saggi di SARS-CoV-2 mostrano una concordanza sperimentale alta fra sostituzioni dello stesso sito (`0,668` Mpro, `0,707` Spike binding, `0,698` Spike expression), vicina a TEM-1 (`0,623`) e p53 WT Nutlin (`0,771`) e distante da CALM1 (`0,093`). Si tratta di una statistica puramente descrittiva dei soli ranghi sperimentali, che non identifica né esclude le cause delle prestazioni dei modelli. Inoltre, tutti e tre i nuovi saggi appartengono allo stesso virus (SARS-CoV-2) e due riguardano la stessa proteina: sarebbe prematuro generalizzare queste osservazioni all’intera categoria delle proteine virali o ricondurle alla pressione evolutiva.
 
 ### Analisi regionale di p53
 
@@ -206,10 +235,10 @@ Il notebook richiama lo stesso modulo in memoria. Scegliere il kernel della venv
 
 ```bash
 uv --no-config pip install -e '.[notebooks]' -c requirements-baseline.txt biopython requests jupyter
-jupyter notebook notebooks/human_phenotypes.ipynb
+jupyter notebook notebooks/viral_benchmark.ipynb
 ```
 
-Il [notebook p53](notebooks/tp53_exploration.ipynb) include il confronto regionale. I notebook TEM-1 conservano [esplorazione](notebooks/tem1_exploration.ipynb) e [confronto supervisionato](notebooks/tem1_supervised_exploration.ipynb). Il [notebook Colab p53](notebooks/colab_run_dms.ipynb) legge gli output per impostazione predefinita. Con `REPLAY = True` ripete la [replica ESM-2 e Ridge](results/tp53/provenance.json) in un’area temporanea. `RUN_ESMC` e `RUN_KRR` abilitano i due confronti aggiuntivi.
+Restano disponibili anche il [notebook umano](notebooks/human_phenotypes.ipynb) e i moduli diagnostici offline `python -m bioscience_plm.calm1` e `python -m bioscience_plm.spike`. Il [notebook p53](notebooks/tp53_exploration.ipynb) include il confronto regionale. I notebook TEM-1 conservano [esplorazione](notebooks/tem1_exploration.ipynb) e [confronto supervisionato](notebooks/tem1_supervised_exploration.ipynb). Il [notebook Colab p53](notebooks/colab_run_dms.ipynb) legge gli output per impostazione predefinita. Con `REPLAY = True` ripete la [replica ESM-2 e Ridge](results/tp53/provenance.json) in un’area temporanea. `RUN_ESMC` e `RUN_KRR` abilitano i due confronti aggiuntivi.
 
 In modalità replica, il notebook Colab ricalcola KRR su CPU per ciascun saggio. Nel [run locale Giacomelli](results/tp53/supervised/wt_nutlin/krr_rbf/metrics.json) abbiamo condiviso le decomposizioni delle matrici tra i tre saggi, in FP64 su CPU e RTX 3090. Scelta dei parametri e stima finale restano separate per saggio. [Kotler](results/tp53/supervised/kotler_2018/krr_rbf/metrics.json) usa solo la CPU per KRR.
 

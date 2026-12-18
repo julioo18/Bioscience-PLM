@@ -1,0 +1,38 @@
+{
+  "assay_id": "R1AB_SARS2_Flynn_2022",
+  "n_folds": 5,
+  "seed": 0,
+  "n_variants": 5725,
+  "n_positions": 303,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 1146,
+      "n_positions": 61
+    },
+    {
+      "fold": 1,
+      "n_variants": 1156,
+      "n_positions": 61
+    },
+    {
+      "fold": 2,
+      "n_variants": 1154,
+      "n_positions": 61
+    },
+    {
+      "fold": 3,
+      "n_variants": 1136,
+      "n_positions": 60
+    },
+    {
+      "fold": 4,
+      "n_variants": 1133,
+      "n_positions": 60
+    }
+  ],
+  "folds_sha256": "560184c30f6453d39ad7fb224903e0f2a5813853ed6fd2f9bc05b266b1099709",
+  "assay_sha256": "90712f085f6b379bab16adc9fb4a7b35f8b44d98993c9c096bd08248e26a53f7",
+  "position_map_from": null,
+  "position_map_from_sha256": null
+}

@@ -1,0 +1,38 @@
+{
+  "assay_id": "SPIKE_SARS2_Starr_2020_binding",
+  "n_folds": 5,
+  "seed": null,
+  "n_variants": 3802,
+  "n_positions": 201,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 779,
+      "n_positions": 41
+    },
+    {
+      "fold": 1,
+      "n_variants": 756,
+      "n_positions": 40
+    },
+    {
+      "fold": 2,
+      "n_variants": 760,
+      "n_positions": 40
+    },
+    {
+      "fold": 3,
+      "n_variants": 760,
+      "n_positions": 40
+    },
+    {
+      "fold": 4,
+      "n_variants": 747,
+      "n_positions": 40
+    }
+  ],
+  "folds_sha256": "14c367a4d566383c6d7a6761fdf8807a987e37ffdca91e5296adc9754e295c5d",
+  "assay_sha256": "a9280512c1bb01b722d4a8d99639de289aaed520343c0b796f9182ba266e0895",
+  "position_map_from": "data/processed/sars2_spike/position_folds.csv",
+  "position_map_from_sha256": "f647ac81519c8bf200b20f1ce9d093bd3f4b6906da6b9fa56b070ad23af09f0c"
+}
