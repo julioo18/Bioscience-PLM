@@ -54,7 +54,7 @@ class ReportTests(unittest.TestCase):
     def test_archived_contrasts(self):
         frame = read_table(ROOT / "results/summary.csv").set_index(["assay_id", "method"])
         pairs = read_table(ROOT / "results/contrasts.csv")
-        self.assertEqual(len(pairs), 3 * len(STUDIES))
+        self.assertEqual(len(pairs), 4 * len(STUDIES))
         self.assertFalse(pairs.duplicated(["assay_id", "left", "right"]).any())
         for row in pairs.itertuples():
             rho = frame.loc[row.assay_id, "spearman_oof"]

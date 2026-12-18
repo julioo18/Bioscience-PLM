@@ -1,0 +1,38 @@
+{
+  "assay_id": "REV_HV1H2_Fernandes_2016",
+  "n_folds": 5,
+  "seed": 0,
+  "n_variants": 2147,
+  "n_positions": 113,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 437,
+      "n_positions": 23
+    },
+    {
+      "fold": 1,
+      "n_variants": 437,
+      "n_positions": 23
+    },
+    {
+      "fold": 2,
+      "n_variants": 437,
+      "n_positions": 23
+    },
+    {
+      "fold": 3,
+      "n_variants": 418,
+      "n_positions": 22
+    },
+    {
+      "fold": 4,
+      "n_variants": 418,
+      "n_positions": 22
+    }
+  ],
+  "folds_sha256": "891a0b776ef50bcdec0e1e9525ceb68e73f58c982757107a9fe8a954aaab409d",
+  "assay_sha256": "30b996c807938512139313a2969281b416347ce7ec3e48b8e9cd8dc04a0215d3",
+  "position_map_from": null,
+  "position_map_from_sha256": null
+}

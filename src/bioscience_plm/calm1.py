@@ -44,10 +44,12 @@ def target_sensitivity(root=Path(".")):
     return pd.DataFrame(rows).set_index("model"), int((y > 1).sum())
 
 
-def same_site_agreement(root=Path(".")):
-    """Compare two distinct observations per site across the seven fixed human readouts."""
+def same_site_agreement(root=Path("."), studies=None):
+    """Compare two distinct observations per site across fixed archived readouts."""
+    if studies is None:
+        studies = (CALM1, *CYP2C9, *TP53)
     rows = []
-    for study in (CALM1, *CYP2C9, *TP53):
+    for study in studies:
         table = read_table(Path(root) / study.folds)
         check_folds(table)
         if not np.isfinite(table.DMS_score).all():

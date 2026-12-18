@@ -1,0 +1,16 @@
+{
+  "assay_id": "R1AB_SARS2_Flynn_2022",
+  "prepared_at_utc": "2026-12-17T17:20:27.700017+00:00",
+  "archive_source": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/data/raw/proteingym_substitutions.zip",
+  "reference_source": "/home/vince/Documents/Projects/Biosciences/Bioscience-PLM/data/processed/viral_reference.csv",
+  "official_release": "user-supplied; verify release",
+  "archive_member": "DMS_ProteinGym_substitutions/R1AB_SARS2_Flynn_2022.csv",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "sha256": {
+    "DMS_substitutions.csv": "920b0a53036c56e3c454a37306be61a441de44144a4ebb76cce7bbe039eec7a1",
+    "R1AB_SARS2_Flynn_2022.csv": "90712f085f6b379bab16adc9fb4a7b35f8b44d98993c9c096bd08248e26a53f7",
+    "reference.fasta": "c7cfea27a8e143146cf7cfc7cd02f8c21e3b286c659d090920cd40fd0033e8b8",
+    "assay_metadata.json": "a9e68dac5e3a94965706255e16ffb4a35fc7713c395c5d9a52eea0ce570f0473",
+    "inspection.json": "8e54e4f381b8dbdcded03ba6e29dc219c1a5ec8b4a9733b59bf887fdfb082f5c"
+  }
+}
