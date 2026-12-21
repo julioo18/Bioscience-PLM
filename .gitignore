@@ -486,6 +486,7 @@ __marimo__/
 # E. coli DHFR (DYR_ECOLI_Nguyen_2023). Only the archived inputs and numerical results.
 !/data/processed/dyr_ecoli/
 /data/processed/dyr_ecoli/*
+!/data/processed/dyr_ecoli/reference.csv
 !/data/processed/dyr_ecoli/DYR_ECOLI_Nguyen_2023_folds.csv
 !/data/processed/dyr_ecoli/DYR_ECOLI_Nguyen_2023_folds.csv.meta.json
 !/features/dyr_ecoli_nguyen_2023_esm2_150m/
