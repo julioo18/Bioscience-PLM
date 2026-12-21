@@ -95,10 +95,11 @@ def zero_shot_table(study, table, root=Path(".")):
         directory = root / study.zero_shot / family / size
         metrics = json.loads((directory / "metrics.json").read_text())
         run = json.loads((directory / "run.json").read_text())
+        recorded_revision = run["model"].get("resolved_revision") or run["model"].get("requested_revision")
         if (metrics["assay_id"] != study.assay_id or metrics["scope"] != "full_assay"
                 or metrics["n_variants"] != len(table) or run["status"] != "complete"
                 or run["model"]["model_id"] != preset["model"]
-                or run["model"]["resolved_revision"] != preset["revision"]):
+                or recorded_revision != preset["revision"]):
             raise ValueError(f"{directory}: inconsistent model, assay or scope")
         df = read_table(directory / "predictions.csv")
         pred = align_table(df, table["mutant"], str(directory))

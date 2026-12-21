@@ -1,0 +1,15 @@
+{
+  "command": "run",
+  "data_dir": "data\\raw\\dyr_ecoli\\DYR_ECOLI_Nguyen_2023",
+  "assay_id": "DYR_ECOLI_Nguyen_2023",
+  "output": "results\\dyr_ecoli\\zero_shot\\nguyen_2023\\esm2\\150m",
+  "model": "facebook/esm2_t30_150M_UR50D",
+  "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+  "device": "cpu",
+  "batch_size": 8,
+  "threads": 6,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "window_policy": "forbid",
+  "local_files_only": true
+}

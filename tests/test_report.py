@@ -1,6 +1,8 @@
 """Integrity checks for the archived experiments. No network or inference."""
 import copy
 import json
+import shutil
+import tempfile
 import zipfile
 import unittest
 from pathlib import Path
@@ -14,8 +16,9 @@ from bioscience_plm.data import sha256
 from bioscience_plm.krr import KRR_ALPHA_GRID, KRR_GAMMA_MULTIPLIERS
 from bioscience_plm.report import (
     check_folds, check_method, paired_comparisons, read_study, spearman_table, summary, tp53_comparisons,
+    zero_shot_table,
 )
-from bioscience_plm.studies import ARCHIVE, STUDIES, TEM1, TP53, protein_study
+from bioscience_plm.studies import ARCHIVE, DYR_ECOLI, STUDIES, TEM1, TP53, protein_study
 from bioscience_plm.supervised import REPRESENTATIONS, read_table
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -183,6 +186,36 @@ class ReportTests(unittest.TestCase):
         mpro = protein_study("sars2_mpro", "flynn_2022", "SARS-CoV-2 Mpro", "R1AB_SARS2_Flynn_2022")
         self.assertEqual(mpro.features, Path("features/sars2_mpro_flynn_2022_esm2_150m"))
         self.assertEqual(mpro.krr_representations, ("emb_mut_pos_delta",))
+
+    def test_zero_shot_revision_fallback_and_mismatch_rejection(self):
+        table, _ = read_study(DYR_ECOLI, ROOT)
+        study_150m = replace(DYR_ECOLI, esm2_zero_shot_sizes=("150m",), archived_esmc=False)
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            shutil.copytree(ROOT / "configs", root / "configs")
+            zs_dir = root / study_150m.zero_shot / "esm2/150m"
+            shutil.copytree(ROOT / study_150m.zero_shot / "esm2/150m", zs_dir)
+            run_path = zs_dir / "run.json"
+            run = json.loads(run_path.read_text(encoding="utf-8"))
+            expected_rev = run["model"]["requested_revision"]
+
+            # Offline transformers>=5 runs may leave resolved_revision null; requested_revision must match.
+            run["model"]["resolved_revision"] = None
+            run_path.write_text(json.dumps(run), encoding="utf-8")
+            self.assertEqual(zero_shot_table(study_150m, table, root), {})
+
+            # Null resolved_revision with a wrong requested_revision must be rejected.
+            run["model"]["requested_revision"] = "0" * 40
+            run_path.write_text(json.dumps(run), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "inconsistent model"):
+                zero_shot_table(study_150m, table, root)
+
+            # A mismatched non-null resolved_revision must be rejected even if requested_revision matches.
+            run["model"]["requested_revision"] = expected_rev
+            run["model"]["resolved_revision"] = "1" * 40
+            run_path.write_text(json.dumps(run), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "inconsistent model"):
+                zero_shot_table(study_150m, table, root)
 
 
 if __name__ == "__main__":

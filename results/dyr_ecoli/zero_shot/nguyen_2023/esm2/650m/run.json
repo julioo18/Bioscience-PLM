@@ -1,0 +1,77 @@
+{
+  "status": "complete",
+  "finished_at_utc": "2026-12-21T10:27:27.056689+00:00",
+  "model": {
+    "model_id": "facebook/esm2_t33_650M_UR50D",
+    "requested_revision": "08e4846e537177426273712802403f7ba8261b6c",
+    "resolved_revision": null,
+    "parameter_count": 651043254,
+    "model_load_seconds_including_download": 9.611826299980748,
+    "precision": "float32",
+    "scoring_method": "masked_marginals"
+  },
+  "performance": {
+    "device": "cpu",
+    "device_name": "CPU",
+    "batch_size_positions": 4,
+    "n_masked_positions": 158,
+    "n_forward_batches": 40,
+    "warmup_batches": 1,
+    "warmup_seconds": 10.500158500042744,
+    "inference_seconds": 327.47764359996654,
+    "positions_per_second": 0.48247568372333355,
+    "timing_scope": "masked batch construction, forward passes, log_softmax, CPU transfers and progress; excludes load, warmup, evaluation",
+    "cuda_peak_allocated_mib": null,
+    "cuda_peak_reserved_mib": null,
+    "cuda_memory_scope": "PyTorch allocator peaks during scoring, including resident model; not total device usage",
+    "sequence_window": {
+      "policy": "forbid",
+      "windowed": false,
+      "start": 1,
+      "end": 159,
+      "length": 159,
+      "full_length": 159
+    }
+  },
+  "environment": {
+    "python": "3.12.16 (main, Oct 26 2026, 14:10:56) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "logical_cpu_count": 12,
+    "torch_threads": 4,
+    "torch_cuda_version": null,
+    "seed": 0,
+    "tf32": false,
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "5.22.2",
+      "numpy": "2.5.4",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "source_sha256": {
+      "__init__.py": "bc89f3ce723af5c13b1126e04b4c2d34a904710c5838437be8aa069cf6794006",
+      "__main__.py": "c13eb66970ae37b8b044f428b309e67868814b90a8bb408806f3316ce4dfbc5b",
+      "benchmark.py": "5326c53e81b531d4953f7fb8990f6b522986f8a4ff4459671b76717befc155d6",
+      "calm1.py": "469906febb9aa7a38902db3796ffc20b632c839ca493fb251710995a94be0ea9",
+      "cli.py": "6d9312a3a8115c0ae1b2d1c71572a9df5ef46f27fb0a63eabc3dc03031ac57ae",
+      "compare.py": "6369e770ee1f34afd8068f5d3ce50e4097fc040211747842205be631ce7556fd",
+      "cyp2c9.py": "93a021168d1c37db9f4eab6007161001a2f5a1a87095df7186bf515882cca6d1",
+      "data.py": "a8125868d39f4e63d21eb4eb67c8b0688126c969aaee8a81bbb001543fe74c0c",
+      "download.py": "500f14ff6f804752363894813877ce0e523689a11b8d25ced43e41afb62a5ba5",
+      "embeddings.py": "28b1a1f4910075993c6e4adf12c946e133c4311066da3a682603cd3a6c48fcec",
+      "esmc.py": "72964dc8646eb53df3bcb06187d5102db1c26eabebe0ded209d0d4359fbcdf63",
+      "evaluation.py": "e8fdee524459179f65eeb85c315e2e10b79a43431920426c56464e782645fef6",
+      "folds.py": "0ee1516b13246696ca59f536633ca630ae88a04df065ae536f97f9319fe3db00",
+      "heatmaps.py": "556008218bbaec4afb8d060d20ac8f68f8735ef41cba1947cfbd35192ab31fec",
+      "krr.py": "ff861db4c220c5bf083eacaee793aa950e549ca92d9f0a20a217c6a2f7a5e543",
+      "report.py": "0e1597579ab2f9d6b3573a1cb69ed43f315ba951e200f6018f82d7a42dfba6ad",
+      "scoring.py": "25e8bf01d63f08dd85d6e3009eb76cabf6e8ebfe6421a57c75e5819d3e936cf4",
+      "spike.py": "b70e4a36acae77f472d3b579ba523417d8a69548cfa70d609607dfb45f0d6571",
+      "studies.py": "54076f33fdc6303091aaccfccbd2c22b0c85c0b1ca65231684fe27d9c7c962e2",
+      "supervised.py": "21d2a020fbc248b1617f9528dfeecb1895a5048b098d196ffbfe3106bdba8d0f",
+      "tp53_regions.py": "84cfc4bb95c7ee4b3da4ca5c8e9842142d60c48630d2a3ba20dbab79a58ab97f"
+    }
+  },
+  "run_seconds_including_load_and_outputs": 351.5292569999583
+}
