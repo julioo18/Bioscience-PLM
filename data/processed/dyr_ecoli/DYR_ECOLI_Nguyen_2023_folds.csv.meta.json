@@ -1,0 +1,38 @@
+{
+  "assay_id": "DYR_ECOLI_Nguyen_2023",
+  "n_folds": 5,
+  "seed": 0,
+  "n_variants": 2916,
+  "n_positions": 158,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 597,
+      "n_positions": 32
+    },
+    {
+      "fold": 1,
+      "n_variants": 595,
+      "n_positions": 32
+    },
+    {
+      "fold": 2,
+      "n_variants": 602,
+      "n_positions": 32
+    },
+    {
+      "fold": 3,
+      "n_variants": 558,
+      "n_positions": 31
+    },
+    {
+      "fold": 4,
+      "n_variants": 564,
+      "n_positions": 31
+    }
+  ],
+  "folds_sha256": "41a816f78cfd98469edc59409f7299aa8590c9ac4c679830eddbe506308312a7",
+  "assay_sha256": "c47b72c8880cd106fd68ef8d226e1c0811b4410d819e2553ecb4b9f43032a49b",
+  "position_map_from": null,
+  "position_map_from_sha256": null
+}

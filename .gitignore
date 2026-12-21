@@ -483,6 +483,39 @@ __marimo__/
 /results/hiv1_rev/zero_shot/**/*.png
 /results/hiv1_rev/zero_shot/**/*.pdf
 
+# E. coli DHFR (DYR_ECOLI_Nguyen_2023). Only the archived inputs and numerical results.
+!/data/processed/dyr_ecoli/
+/data/processed/dyr_ecoli/*
+!/data/processed/dyr_ecoli/DYR_ECOLI_Nguyen_2023_folds.csv
+!/data/processed/dyr_ecoli/DYR_ECOLI_Nguyen_2023_folds.csv.meta.json
+!/features/dyr_ecoli_nguyen_2023_esm2_150m/
+/features/dyr_ecoli_*/*
+!/features/dyr_ecoli_*_esm2_150m/esm_wt.npz
+!/features/dyr_ecoli_*_esm2_150m/esm_variant_features.parquet
+!/features/dyr_ecoli_*_esm2_150m/esm_variant_features.parquet.run.json
+!/results/dyr_ecoli/
+/results/dyr_ecoli/**
+!/results/dyr_ecoli/zero_shot/
+!/results/dyr_ecoli/supervised/
+!/results/dyr_ecoli/*/nguyen_2023/
+!/results/dyr_ecoli/supervised/*/baseline/
+!/results/dyr_ecoli/supervised/*/krr_rbf/
+!/results/dyr_ecoli/supervised/*/baseline/metrics.json
+!/results/dyr_ecoli/supervised/*/baseline/predictions.csv
+!/results/dyr_ecoli/supervised/*/krr_rbf/metrics.json
+!/results/dyr_ecoli/supervised/*/krr_rbf/predictions.csv
+!/results/dyr_ecoli/zero_shot/*/esm2/
+!/results/dyr_ecoli/zero_shot/*/esmc/
+!/results/dyr_ecoli/zero_shot/*/esm2/150m/
+!/results/dyr_ecoli/zero_shot/*/esm2/650m/
+!/results/dyr_ecoli/zero_shot/*/esmc/600m/
+!/results/dyr_ecoli/zero_shot/*/esm2/150m/*
+!/results/dyr_ecoli/zero_shot/*/esm2/650m/*
+!/results/dyr_ecoli/zero_shot/*/esmc/600m/*
+!/results/dyr_ecoli/zero_shot/*/esmc/comparison.json
+/results/dyr_ecoli/zero_shot/**/*.png
+/results/dyr_ecoli/zero_shot/**/*.pdf
+
 ## Agents
 AGENTS.md
 .antigravityignore

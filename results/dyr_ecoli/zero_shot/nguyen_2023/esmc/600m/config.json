@@ -1,0 +1,15 @@
+{
+  "command": "run",
+  "data_dir": "data\\raw\\dyr_ecoli\\DYR_ECOLI_Nguyen_2023",
+  "assay_id": "DYR_ECOLI_Nguyen_2023",
+  "output": "results\\dyr_ecoli\\zero_shot\\nguyen_2023\\esmc\\600m",
+  "model": "biohub/esmc-600m-2024-12",
+  "revision": "e4d83bc7e10fd55c92e598e545f4a76bf04a6e5c",
+  "device": "cpu",
+  "batch_size": 4,
+  "threads": 4,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "window_policy": "forbid",
+  "local_files_only": true
+}

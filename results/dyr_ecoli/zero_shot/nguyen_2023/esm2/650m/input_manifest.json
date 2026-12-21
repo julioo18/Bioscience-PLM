@@ -1,0 +1,16 @@
+{
+  "assay_id": "DYR_ECOLI_Nguyen_2023",
+  "prepared_at_utc": "2026-12-20T10:29:18.653361+00:00",
+  "archive_source": "C:\\Users\\Giulio\\Desktop\\UNIVERSITA\\Bioscience-PLM\\data\\raw\\proteingym_substitutions.zip",
+  "reference_source": "https://raw.githubusercontent.com/OATML-Markslab/ProteinGym/62eab5b3c83a3727b5b57bfbe377b24ef7545ccc/reference_files/DMS_substitutions.csv",
+  "official_release": "user-supplied; verify release",
+  "archive_member": "DMS_ProteinGym_substitutions/DYR_ECOLI_Nguyen_2023.csv",
+  "archive_sha256": "3a83766254ac9ac9984ec25cb73c6e010ea4418f5e35f143933e6b6e6473b921",
+  "sha256": {
+    "DMS_substitutions.csv": "a8f498011532a74aa9fe556a50555a75e928c5837d19c06a87592ae04049b308",
+    "DYR_ECOLI_Nguyen_2023.csv": "c47b72c8880cd106fd68ef8d226e1c0811b4410d819e2553ecb4b9f43032a49b",
+    "reference.fasta": "7e780ec665e6610227149d4f0ccb66902c6428855259f0afa20b7e5546946c45",
+    "assay_metadata.json": "96ff367a68e4ecb13f1dd73656ff04debf50b4c4f573a1aaa5127d0ec9cae48d",
+    "inspection.json": "e25e02624a1a85001d226dcbca83ece8444d106de5f6bd40fa34e09b38c46e65"
+  }
+}
