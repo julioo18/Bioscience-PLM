@@ -1,4 +1,4 @@
-"""Integrity of the archived conserved-protein experiments (E. coli DHFR)."""
+"""Integrity of the archived conserved-protein experiments (E. coli DHFR, Yeast Ubiquitin)."""
 import csv
 import json
 import unittest
@@ -12,17 +12,21 @@ from bioscience_plm.data import sha256
 from bioscience_plm.folds import assign_position_folds
 from bioscience_plm.krr import KRR_ALPHA_GRID, KRR_GAMMA_MULTIPLIERS
 from bioscience_plm.report import check_folds, paired_comparisons, summary
-from bioscience_plm.studies import ARCHIVE, DYR_ECOLI, STUDIES
+from bioscience_plm.studies import ARCHIVE, DYR_ECOLI, RL40A_YEAST, STUDIES
 from bioscience_plm.supervised import read_table
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_DHFR = ROOT / "data/processed/dyr_ecoli/reference.csv"
-CONSERVED_STUDIES = (DYR_ECOLI,)
+REFERENCE_UBIQUITIN = ROOT / "data/processed/ubiquitin/reference.csv"
+CONSERVED_STUDIES = (DYR_ECOLI, RL40A_YEAST)
 
 
 class ConservedBenchmarkTests(unittest.TestCase):
     def test_published_targets_reference_and_fixed_folds(self):
-        ref_groups = ((REFERENCE_DHFR, (DYR_ECOLI,)),)
+        ref_groups = (
+            (REFERENCE_DHFR, (DYR_ECOLI,)),
+            (REFERENCE_UBIQUITIN, (RL40A_YEAST,)),
+        )
 
         with zipfile.ZipFile(ROOT / ARCHIVE) as archive:
             for ref_path, group in ref_groups:
@@ -59,6 +63,9 @@ class ConservedBenchmarkTests(unittest.TestCase):
             DYR_ECOLI: {
                 "policy": "forbid", "windowed": False, "start": 1, "end": 159, "length": 159, "full_length": 159
             },
+            RL40A_YEAST: {
+                "policy": "forbid", "windowed": False, "start": 1, "end": 128, "length": 128, "full_length": 128
+            },
         }
         for study, expected in expected_by_study.items():
             with self.subTest(assay=study.assay_id):
@@ -85,9 +92,9 @@ class ConservedBenchmarkTests(unittest.TestCase):
         result = same_site_agreement(ROOT, studies=STUDIES)
         self.assertEqual(len(result), len(STUDIES))
         conserved = result.loc[[s.label for s in CONSERVED_STUDIES]]
-        np.testing.assert_array_equal(conserved.sites_used, [158])
-        np.testing.assert_array_equal(conserved.sites_total, [158])
-        np.testing.assert_allclose(conserved.mean_spearman, [0.5455], atol=0.00005, rtol=0)
+        np.testing.assert_array_equal(conserved.sites_used, [158, 75])
+        np.testing.assert_array_equal(conserved.sites_total, [158, 75])
+        np.testing.assert_allclose(conserved.mean_spearman, [0.5455, 0.5848], atol=0.00005, rtol=0)
 
     def test_conserved_krr_selection_and_paired_comparisons(self):
         grid = {(m, a) for m in KRR_GAMMA_MULTIPLIERS for a in KRR_ALPHA_GRID}

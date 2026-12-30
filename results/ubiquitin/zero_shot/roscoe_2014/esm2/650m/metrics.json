@@ -1,0 +1,10 @@
+{
+  "n_variants": 1380,
+  "spearman_rho": 0.5300191665283551,
+  "score_direction": "higher predicted and experimental scores mean more favorable",
+  "ties": "average ranks (scipy.stats.spearmanr)",
+  "assay_id": "RL40A_YEAST_Roscoe_2014",
+  "scope": "full_assay",
+  "full_assay_n": 1380,
+  "score_column": "esm2_score"
+}

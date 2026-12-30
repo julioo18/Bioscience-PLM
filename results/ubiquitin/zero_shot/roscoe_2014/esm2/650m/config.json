@@ -1,0 +1,15 @@
+{
+  "command": "run",
+  "data_dir": "data/raw/ubiquitin/RL40A_YEAST_Roscoe_2014",
+  "assay_id": "RL40A_YEAST_Roscoe_2014",
+  "output": "results/ubiquitin/zero_shot/roscoe_2014/esm2/650m",
+  "model": "facebook/esm2_t33_650M_UR50D",
+  "revision": "08e4846e537177426273712802403f7ba8261b6c",
+  "device": "cuda",
+  "batch_size": 4,
+  "threads": 4,
+  "warmup_batches": 1,
+  "limit_positions": null,
+  "window_policy": "forbid",
+  "local_files_only": false
+}

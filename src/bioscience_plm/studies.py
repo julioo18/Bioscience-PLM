@@ -125,4 +125,5 @@ SARS2_SPIKE = (
 INFA_HA = protein_study("infa_ha", "doud_2016", "Influenza A HA", "A0A2Z5U3Z0_9INFA_Doud_2016")
 HIV1_REV = protein_study("hiv1_rev", "fernandes_2016", "HIV-1 Rev", "REV_HV1H2_Fernandes_2016")
 DYR_ECOLI = protein_study("dyr_ecoli", "nguyen_2023", "E. coli DHFR", "DYR_ECOLI_Nguyen_2023")
-STUDIES = (TEM1, *TP53, CALM1, *CYP2C9, SARS2_MPRO, *SARS2_SPIKE, INFA_HA, HIV1_REV, DYR_ECOLI)
+RL40A_YEAST = protein_study("ubiquitin", "roscoe_2014", "Ubiquitina", "RL40A_YEAST_Roscoe_2014")
+STUDIES = (TEM1, *TP53, CALM1, *CYP2C9, SARS2_MPRO, *SARS2_SPIKE, INFA_HA, HIV1_REV, DYR_ECOLI, RL40A_YEAST)

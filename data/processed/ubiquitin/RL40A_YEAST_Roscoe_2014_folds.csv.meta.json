@@ -1,0 +1,38 @@
+{
+  "assay_id": "RL40A_YEAST_Roscoe_2014",
+  "n_folds": 5,
+  "seed": 0,
+  "n_variants": 1380,
+  "n_positions": 75,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "n_variants": 278,
+      "n_positions": 15
+    },
+    {
+      "fold": 1,
+      "n_variants": 285,
+      "n_positions": 15
+    },
+    {
+      "fold": 2,
+      "n_variants": 281,
+      "n_positions": 15
+    },
+    {
+      "fold": 3,
+      "n_variants": 265,
+      "n_positions": 15
+    },
+    {
+      "fold": 4,
+      "n_variants": 271,
+      "n_positions": 15
+    }
+  ],
+  "folds_sha256": "1a6b00eeb8fdff16bb15286a1f45807bd81c3872af3d8d534582a5b2dac6d5c0",
+  "assay_sha256": "c5dc91f0c4b8e5c7285d9dd53dbad43f5e97ddfff12016cd37ec5039b7a1fcdf",
+  "position_map_from": null,
+  "position_map_from_sha256": null
+}
