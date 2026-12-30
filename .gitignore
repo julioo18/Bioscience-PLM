@@ -517,6 +517,40 @@ __marimo__/
 /results/dyr_ecoli/zero_shot/**/*.png
 /results/dyr_ecoli/zero_shot/**/*.pdf
 
+# Yeast Ubiquitin (RL40A_YEAST_Roscoe_2014). Only the archived inputs and numerical results.
+!/data/processed/ubiquitin/
+/data/processed/ubiquitin/*
+!/data/processed/ubiquitin/reference.csv
+!/data/processed/ubiquitin/RL40A_YEAST_Roscoe_2014_folds.csv
+!/data/processed/ubiquitin/RL40A_YEAST_Roscoe_2014_folds.csv.meta.json
+!/features/ubiquitin_roscoe_2014_esm2_150m/
+/features/ubiquitin_*/*
+!/features/ubiquitin_*_esm2_150m/esm_wt.npz
+!/features/ubiquitin_*_esm2_150m/esm_variant_features.parquet
+!/features/ubiquitin_*_esm2_150m/esm_variant_features.parquet.run.json
+!/results/ubiquitin/
+/results/ubiquitin/**
+!/results/ubiquitin/zero_shot/
+!/results/ubiquitin/supervised/
+!/results/ubiquitin/*/roscoe_2014/
+!/results/ubiquitin/supervised/*/baseline/
+!/results/ubiquitin/supervised/*/krr_rbf/
+!/results/ubiquitin/supervised/*/baseline/metrics.json
+!/results/ubiquitin/supervised/*/baseline/predictions.csv
+!/results/ubiquitin/supervised/*/krr_rbf/metrics.json
+!/results/ubiquitin/supervised/*/krr_rbf/predictions.csv
+!/results/ubiquitin/zero_shot/*/esm2/
+!/results/ubiquitin/zero_shot/*/esmc/
+!/results/ubiquitin/zero_shot/*/esm2/150m/
+!/results/ubiquitin/zero_shot/*/esm2/650m/
+!/results/ubiquitin/zero_shot/*/esmc/600m/
+!/results/ubiquitin/zero_shot/*/esm2/150m/*
+!/results/ubiquitin/zero_shot/*/esm2/650m/*
+!/results/ubiquitin/zero_shot/*/esmc/600m/*
+!/results/ubiquitin/zero_shot/*/esmc/comparison.json
+/results/ubiquitin/zero_shot/**/*.png
+/results/ubiquitin/zero_shot/**/*.pdf
+
 ## Agents
 AGENTS.md
 .antigravityignore
